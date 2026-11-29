@@ -128,7 +128,7 @@ InstaAddict actively tracks Instagram's UI changes. This is updated as fixes lan
 
 | Component    | Verified working                 |
 | ------------ | -------------------------------- |
-| Instagram    | 440.0.0.46.86                    |
+| Instagram    | 451.0.0.53.80                    |
 | uiautomator2 | 2.16.26                          |
 | Python       | **3.13.14**                      |
 | Platforms    | Windows, macOS, Termux (Android) |
@@ -198,7 +198,7 @@ Get session activity reports sent straight to Telegram. [Setup guide here](https
 - A computer (Windows, macOS, or Linux)
 - **Python 3.13.14**
 - adb (Android Debug Bridge)
-- A physical Android device or an emulator (Android 4.4+)
+- A physical Android device or an emulator (Android 12+)
 
 ## Step 1: Install Python
 
@@ -244,6 +244,8 @@ On Windows, `pip --version` may be used instead.
 ## Step 2: Install InstaAddict
 
 Using a virtual environment is strongly recommended — it isolates this project's dependencies from everything else on your machine.
+
+> **Prefer [uv](https://docs.astral.sh/uv/)?** It can fetch the tested Python for you, so you can skip Step 1. Create the venv with `uv venv --python 3.13.14` instead of the `python3 -m venv .venv` command below, activate it exactly as shown, then install with `uv pip install instaaddict` (or `uv pip install -r requirements.txt` if you cloned the repo).
 
 ```bash
 python3 -m venv .venv
