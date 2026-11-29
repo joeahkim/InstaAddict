@@ -147,7 +147,7 @@ If something breaks on a newer Instagram version, please [open an issue](https:/
 - Realistic, randomized human-like delays and actions
 - Auto-creates your account config folder from a template on first run
 - Watches stories while interacting
-- Comments with emojis and [spintax logic](https://github.com/InstaAddict/docs/blob/main/configuration.md#spintax-support)
+- Comments with emojis and [spintax logic](https://docs.gramaddict.org/#/configuration)
 - Sends PMs
 - Types like a human (suggestion-faking rather than key-by-key typing)
 - Browses carousels and watches their contents
