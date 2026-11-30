@@ -245,7 +245,7 @@ On Windows, `pip --version` may be used instead.
 
 Using a virtual environment is strongly recommended — it isolates this project's dependencies from everything else on your machine.
 
-> **Prefer [uv](https://docs.astral.sh/uv/)?** It can fetch the tested Python for you, so you can skip Step 1. Create the venv with `uv venv --python 3.13.14` instead of the `python3 -m venv .venv` command below, activate it exactly as shown, then install with `uv pip install instaaddict` (or `uv pip install -r requirements.txt` if you cloned the repo).
+> **Prefer [uv](https://docs.astral.sh/uv/)?** It can fetch Python for you, so you can skip Step 1. Create the venv with `uv venv --python 3.13` instead of the `python3 -m venv .venv` command below (3.13.14 is the verified release; if you want that exact one and uv can't find it, run `uv self update` first), activate it exactly as shown, then install with `uv pip install instaaddict` (or `uv pip install -r requirements.txt` if you cloned the repo).
 
 ```bash
 python3 -m venv .venv
