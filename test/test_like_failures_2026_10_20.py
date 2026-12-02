@@ -148,7 +148,7 @@ def test_get_media_view_picks_biggest_container_not_sliver():
     assert best is media, "picked the sliver instead of the real media"
 
 
-def test_get_post_like_button_falls_back_when_paired_lookup_fails():
+def test_get_post_like_button_falls_back_when_paired_lookup_fails(monkeypatch):
     obj = views.OpenedPostView.__new__(views.OpenedPostView)
     media = SimpleNamespace(exists=lambda *a, **k: True)
     failed_paired = SimpleNamespace(viewV2=None, exists=lambda *a, **k: False)
@@ -184,6 +184,6 @@ def test_get_post_like_button_falls_back_when_paired_lookup_fails():
         def _swipe_points(self, **kw):
             pass
 
-    views.UniversalActions = FakeUniversalActions
+    monkeypatch.setattr(views, "UniversalActions", FakeUniversalActions)
     found = obj._get_post_like_button()
     assert found is heart_no_id, "did not fall through to the desc-paired heart"
