@@ -21,18 +21,16 @@ seed()
 
 
 class InteractPlaceLikers(Plugin):
-    """Handles the functionality of interacting with a places likers"""
+    """Handles interacting with a place's likers"""
 
     def __init__(self):
         super().__init__()
-        self.description = (
-            "Handles the functionality of interacting with a places likers"
-        )
+        self.description = "Handles interacting with a place's likers"
         self.arguments = [
             {
                 "arg": "--place-likers-top",
                 "nargs": "+",
-                "help": "list of places in top results with whose likers you want to interact",
+                "help": "list of places in top results whose likers you want to interact with",
                 "metavar": ("place1", "place2"),
                 "default": None,
                 "operation": True,
@@ -40,7 +38,7 @@ class InteractPlaceLikers(Plugin):
             {
                 "arg": "--place-likers-recent",
                 "nargs": "+",
-                "help": "list of places in recent results with whose likers you want to interact",
+                "help": "list of places in recent results whose likers you want to interact with",
                 "metavar": ("place1", "place2"),
                 "default": None,
                 "operation": True,

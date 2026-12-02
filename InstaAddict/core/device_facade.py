@@ -581,7 +581,7 @@ class DeviceFacade:
                     if crash_report_if_fails:
                         raise DeviceFacade.JsonRpcError(e)
                     else:
-                        logger.debug("Trying to press on a obj which is gone.")
+                        logger.debug("Trying to press an object that is already gone.")
 
             else:
                 x_offset = 0.5
@@ -627,7 +627,7 @@ class DeviceFacade:
                 if crash_report_if_fails:
                     raise DeviceFacade.JsonRpcError(e)
                 else:
-                    logger.debug("Trying to press on a obj which is gone.")
+                    logger.debug("Trying to press an object that is already gone.")
 
         def click_retry(self, mode=None, sleep=None, coord=None, maxretry=2):
             """return True if successfully open the element, else False"""
@@ -640,7 +640,7 @@ class DeviceFacade:
                 random_sleep(2, 4, modulable=False)
                 if not self.exists():
                     return True
-                logger.debug("UI element didn't open! Try again..")
+                logger.debug("UI element didn't open. Trying again.")
                 self.click(mode, sleep, coord)
                 maxretry -= 1
             if not self.exists():
@@ -851,7 +851,7 @@ class DeviceFacade:
                     and self.viewV2.count >= 1
                 ):
                     logger.debug(
-                        f"UIA2 BUG: exists return False, but there is/are {self.viewV2.count} element(s)!"
+                        f"UIA2 BUG: exists() returned False, but there are {self.viewV2.count} element(s)!"
                     )
                     if ignore_bug:
                         return "BUG!"
@@ -1013,7 +1013,7 @@ class DeviceFacade:
                     logger.debug(f"DEBUG like button info {info}")
                     return info["selected"]
                 logger.debug(
-                    "Object has disappeared! Probably too short video which has been liked!"
+                    "Object has disappeared! Probably a short video that was already liked."
                 )
                 return True
             except Exception as e:
@@ -1059,7 +1059,7 @@ class DeviceFacade:
                     typed_text = self.viewV2.get_text()
                     if typed_text != text:
                         logger.warning(
-                            "Failed to write in text field, let's try in the old way.."
+                            "Failed to write to the text field. Trying the fallback method."
                         )
                         self.viewV2.set_text(text)
                     else:

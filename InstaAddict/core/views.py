@@ -295,7 +295,7 @@ class HashTagView:
         if obj.exists(Timeout.LONG):
             logger.debug("RecyclerView exists.")
         else:
-            logger.debug("RecyclerView doesn't exists.")
+            logger.debug("RecyclerView doesn't exist.")
         return obj
 
     def _getFistImageView(self, recycler):
@@ -305,7 +305,7 @@ class HashTagView:
         if obj.exists(Timeout.LONG):
             logger.debug("First image in view exists.")
         else:
-            logger.debug("First image in view doesn't exists.")
+            logger.debug("First image in view doesn't exist.")
         return obj
 
     def _getRecentTab(self):
@@ -316,7 +316,7 @@ class HashTagView:
         if obj.exists(Timeout.LONG):
             logger.debug("Recent Tab exists.")
         else:
-            logger.debug("Recent Tab doesn't exists.")
+            logger.debug("Recent Tab doesn't exist.")
         return obj
 
 
@@ -333,7 +333,7 @@ class PlacesView:
         if obj.exists(Timeout.LONG):
             logger.debug("RecyclerView exists.")
         else:
-            logger.debug("RecyclerView doesn't exists.")
+            logger.debug("RecyclerView doesn't exist.")
         return obj
 
     def _getFistImageView(self, recycler):
@@ -343,7 +343,7 @@ class PlacesView:
         if obj.exists(Timeout.LONG):
             logger.debug("First image in view exists.")
         else:
-            logger.debug("First image in view doesn't exists.")
+            logger.debug("First image in view doesn't exist.")
         return obj
 
     def _getRecentTab(self):
@@ -373,7 +373,7 @@ class SearchView:
             if obj.exists(Timeout.LONG):
                 return obj
             logger.error(
-                "Can't find the search bar! Refreshing it by pressing Home and Search again.."
+                "Can't find the search bar. Refreshing by pressing Home and Search again."
             )
             UniversalActions.close_keyboard(self.device)
             TabBarView(self.device).navigateToHome()
@@ -585,7 +585,9 @@ class SearchView:
                 textMatches=case_insensitive_re(tab.name),
             )
             if not tab_text_view.exists():
-                logger.debug("Tabs container hasn't text! Let's try with description.")
+                logger.debug(
+                    "Tabs container has no text. Trying the description instead."
+                )
                 for obj in tab_layout.child():
                     if obj.ui_info()["contentDescription"].upper() == tab.name.upper():
                         tab_text_view = obj
@@ -603,9 +605,7 @@ class SearchView:
 
         fixed_text = "Search {}".format(tab.name if tab.name != "TAGS" else "hashtags")
         logger.debug(
-            "Going to check if the search bar have as placeholder: {}".format(
-                fixed_text
-            )
+            "Checking if the search bar has this placeholder: {}".format(fixed_text)
         )
 
         for item in tab_layout.child(
@@ -630,7 +630,7 @@ class SearchView:
         logger.info(f"Navigate to {target}")
         search_edit_text = self._getSearchEditText()
         if search_edit_text is None:
-            logger.debug("There is no searchbar!")
+            logger.debug("There's no search bar!")
             return False
 
         logger.debug("Pressing on searchbar.")
@@ -783,7 +783,7 @@ class PostsViewList:
             )
         elif swipe == SwipeTo.NEXT_POST:
             logger.info(
-                "Scroll down to see next post.", extra={"color": f"{Fore.GREEN}"}
+                "Scroll down to see the next post.", extra={"color": f"{Fore.GREEN}"}
             )
             # Reels: no gap_view between posts, a full viewport swipe is
             # the only move that advances to the next reel.
@@ -1056,7 +1056,7 @@ class PostsViewList:
                 if clips_media.exists():
                     media_count = 1
                     media = clips_media
-            logger.debug(f"I can see {media_count} media(s) in this view..")
+            logger.debug(f"I can see {media_count} media item(s) in this view.")
             try:
                 media_bounds = media.get_bounds() if media_count > 0 else None
             except Exception as e:
@@ -1569,7 +1569,7 @@ class PostsViewList:
                     if button_rows:
                         current_row = min(button_rows, key=lambda bounds: bounds["top"])
                         if any(top > current_row["bottom"] for top in header_tops):
-                            logger.info("This post hasn't the description...")
+                            logger.info("This post has no description...")
                             return False, "", username, is_ad, is_hashtag, has_tags
                 gap_view_obj = self.device.find(resourceId=ResourceID.GAP_VIEW)
                 feed_composer = self.device.find(
@@ -1589,7 +1589,7 @@ class PostsViewList:
                     not post_buttons.exists()
                     and row_feed_profile_header.count_items() > 1
                 ):
-                    logger.info("This post hasn't the description...")
+                    logger.info("This post has no description...")
                     return False, "", username, is_ad, is_hashtag, has_tags
                 if not post_buttons.exists():
                     profile_header_is_above = row_feed_profile_header.is_above_this(
@@ -1597,14 +1597,14 @@ class PostsViewList:
                     )
                     if profile_header_is_above is not None:
                         if not profile_header_is_above:
-                            logger.info("This post hasn't the description...")
+                            logger.info("This post has no description...")
                             return False, "", username, is_ad, is_hashtag, has_tags
 
                 logger.debug(
                     f"Can't find the description of {username}'s post, try to swipe a little bit down."
                 )
                 universal_actions._swipe_points(direction=Direction.DOWN, delta_y=200)
-        logger.info("This post hasn't the description...")
+        logger.info("This post has no description...")
         return False, "", username, is_ad, is_hashtag, has_tags
 
     def _if_action_bar_is_over_obj_swipe(self, obj):
@@ -1675,7 +1675,7 @@ class PostsViewList:
                 )
                 if not post_owner_obj.exists() and notification.exists():
                     logger.warning(
-                        "There is a notification there! Please disable them in settings.. We will wait 10 seconds before continue.."
+                        "There's a notification. Disable notifications in the settings. Waiting 10 seconds before continuing."
                     )
                     sleep(10)
         post_owner_clickable = False
@@ -1826,7 +1826,7 @@ class PostsViewList:
             return None, None
         if re.match(r"^,|^\s*$", content_desc, re.IGNORECASE):
             logger.info(
-                "That media is missing content description, so I don't know which kind of video it is."
+                "That media is missing a content description, so I can't tell what kind it is."
             )
             media_type = MediaType.UNKNOWN
         elif carousel_match := re.match(
@@ -1842,7 +1842,7 @@ class PostsViewList:
             logger.info("It's a video.")
             media_type = MediaType.VIDEO
         elif re.match(r"^IGTV", content_desc, re.IGNORECASE):
-            logger.info("It's a IGTV.")
+            logger.info("It's an IGTV.")
             media_type = MediaType.IGTV
         elif re.match(r"^Reel", content_desc, re.IGNORECASE):
             logger.info("It's a Reel.")
@@ -1931,7 +1931,7 @@ class PostsViewList:
                 logger.debug("Like button not found on this screen, skip like.")
 
     def _follow_in_post_view(self):
-        logger.info("Follow blogger in place.")
+        logger.info("Following the blogger in this place.")
         self.device.find(resourceIdMatches=ResourceID.BUTTON).click()
 
     def _comment_in_post_view(self):
@@ -1983,7 +1983,7 @@ class PostsViewList:
     ) -> Tuple[bool, bool, Optional[str]]:
         is_hashtag = False
         is_ad = False
-        logger.debug("Checking if it's an AD or an hashtag..")
+        logger.debug("Checking if it's an ad or a hashtag.")
         ad_like_obj = post_owner_obj.sibling(
             resourceId=ResourceID.SECONDARY_LABEL,
         )
@@ -2084,15 +2084,15 @@ class PostsViewList:
                 owner_name = self.get_text_from_screen(pt, post_owner_obj)
             except ImportError:
                 logger.error(
-                    "You need to install pytesseract (the wrapper: pip install pytesseract) in order to use OCR feature."
+                    "You need to install pytesseract (the wrapper: pip install pytesseract) to use the OCR feature."
                 )
             except pt.TesseractNotFoundError:
                 logger.error(
-                    "You need to install Tesseract (the engine: it depends on your system) in order to use OCR feature."
+                    "You need to install Tesseract (the engine: it depends on your system) to use the OCR feature."
                 )
         if owner_name and owner_name.startswith("#"):
             is_hashtag = True
-            logger.debug("Looks like an hashtag, skip.")
+            logger.debug("Looks like a hashtag. Skip.")
         if not owner_name:
             owner_name = ""
         if ad_like_obj.exists():
@@ -2164,7 +2164,7 @@ class AccountView:
             button.click()
             return LanguageView(self.device)
         else:
-            logger.error("Not able to set your app in English! Do it by yourself!")
+            logger.error("Can't set the app to English. Do it manually.")
             exit(0)
 
     def navigate_to_main_account(self):
@@ -2181,11 +2181,11 @@ class AccountView:
             # in private accounts there is little lock which is codec as two spaces (should be \u1F512)
             if current_profile_name.strip().upper() == username.upper():
                 logger.info(
-                    f"You are already logged as {username}!",
+                    f"You're already logged in as {username}!",
                     extra={"color": f"{Style.BRIGHT}{Fore.BLUE}"},
                 )
                 return True
-            logger.debug(f"You're logged as {current_profile_name.strip()}")
+            logger.debug(f"You're logged in as {current_profile_name.strip()}")
             selector = self.device.find(resourceId=ResourceID.ACTION_BAR_TITLE_CHEVRON)
             selector.click()
             if self._find_username(username):
@@ -2195,7 +2195,7 @@ class AccountView:
                         return True
                 else:
                     logger.error(
-                        "Cannot find action bar (where you select your account)!"
+                        "Can't find the action bar (where you select your account)."
                     )
         return False
 
@@ -2250,7 +2250,7 @@ class AccountView:
         )
         if not obj.exists(Timeout.MEDIUM):
             logger.debug(
-                "Can't see Posts, Followers and Following after the refresh, maybe we moved a little bit bottom.. Swipe down."
+                "Can't see Posts, Followers and Following after the refresh. The view may sit a bit low. Swiping down."
             )
             universal_actions._swipe_points(Direction.UP)
 
@@ -2269,7 +2269,7 @@ class SettingsView:
             button.click()
             return AccountView(self.device)
         else:
-            logger.error("Not able to set your app in English! Do it by yourself!")
+            logger.error("Can't set the app to English. Do it manually.")
             exit(2)
 
 
@@ -2287,7 +2287,7 @@ class OptionsView:
             button.click()
             return SettingsView(self.device)
         else:
-            logger.error("Not able to set your app in English! Do it by yourself!")
+            logger.error("Can't set the app to English. Do it manually.")
             exit(0)
 
 
@@ -2484,7 +2484,7 @@ class OpenedPostView:
             logger.info("Liking post.")
             if self.has_tags:
                 logger.info(
-                    "Post has tags, better going with a single click on the little heart ❤️."
+                    "Post has tags, so a single click on the little heart ❤️ is safer."
                 )
                 like_button = self._get_post_like_button()
                 if like_button is not None:
@@ -2577,7 +2577,7 @@ class OpenedPostView:
                     time_left - 5,
                 )
             logger.info(
-                f"Watching video for {watching_time if watching_time > 0 else 'few '}s."
+                f"Watching video for {watching_time if watching_time > 0 else 'a few '}seconds."
             )
             if media_type == MediaType.REEL and in_fullscreen:
                 # The reel viewer exposes no readable duration: when the
@@ -2744,8 +2744,8 @@ class OpenedPostView:
             obj = self.device.find(resourceId=ResourceID.LIST)
             if obj.exists(Timeout.LONG):
                 return obj
-            logger.debug("Can't find likers list, try again..")
-        logger.error("Can't load likers list..")
+            logger.debug("Can't find the likers list. Trying again.")
+        logger.error("Can't load the likers list.")
         return None
 
     def _getUserContainer(self):
@@ -2899,7 +2899,7 @@ class ProfileView(ActionBarView):
         if not watching_stories and action_bar.exists(Timeout.LONG) or watching_stories:
             return action_bar
         logger.error(
-            "Unable to find action bar! (The element with the username at top)"
+            "Unable to find the action bar. (The element with the username at the top)"
         )
         return None
 
@@ -2936,7 +2936,7 @@ class ProfileView(ActionBarView):
         except Exception as e:
             logger.debug(f"Exception: {e}")
             logger.warning(
-                "Can't get post/followers/following text for check the language! Save a crash to understand the reason."
+                "Can't get the post/followers/following text to check the language. Save a crash dump so we can figure out why."
             )
             save_crash(self.device)
             return None, None, None
@@ -3185,7 +3185,7 @@ class ProfileView(ActionBarView):
                 biography.click(Location.BOTTOMRIGHT)
                 if username != self.getUsername():
                     logger.debug(
-                        "We're not in the same page - did we click a hashtag or a tag? Go back."
+                        "We're not on the right page. Did we click a hashtag or a tag? Going back."
                     )
                     self.device.back()
                     logger.info("Failed to expand biography - checking short view.")
@@ -3329,7 +3329,7 @@ class ProfileView(ActionBarView):
         swipe_amount = element_to_swipe_over - bar_container
         if swipe_amount <= 0:
             logger.warning(
-                "Maybe a private/empty profile in which check failed or after watching stories the view moves down :S.. Skip"
+                "Maybe a private or empty profile, or the view moved down after watching stories. Skip"
             )
             return -1
 
@@ -3495,7 +3495,7 @@ class FollowersView:
             logger.info(f"Pressing on {obj_name} button.")
             obj.click()
             return True
-        logger.info(f"Object {obj_name} doesn't exists. Can't press on it!")
+        logger.info(f"Object {obj_name} doesn't exist. Can't press it!")
         return False
 
     def _confirm_remove_follower(self):
@@ -3642,7 +3642,7 @@ class UniversalActions:
             textMatches=case_insensitive_re("Force reset password icon"),
         )
         if serius_block.exists():
-            raise ActionBlockedError("Serius block detected :(")
+            raise ActionBlockedError("Serious block detected :(")
         block_dialog = device.find(
             resourceIdMatches=ResourceID.BLOCK_POPUP,
         )
@@ -3671,7 +3671,7 @@ class UniversalActions:
         if is_blocked:
             logger.error("Probably block dialog is shown.")
             raise ActionBlockedError(
-                "Seems that action is blocked. Consider reinstalling Instagram app and be more careful with limits!"
+                "This action seems blocked. Consider reinstalling Instagram and easing up on the limits!"
             )
 
     def _check_if_no_posts(self) -> bool:

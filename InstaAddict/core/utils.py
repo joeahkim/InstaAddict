@@ -273,7 +273,7 @@ def open_instagram(device):
         logger.error(err)
         return False
     else:
-        logger.debug("Instagram called successfully.")
+        logger.debug("Instagram opened successfully.")
 
     max_tries = 3
     n = 0
@@ -288,7 +288,7 @@ def open_instagram(device):
         if dismiss_google_play_update_popup(device):
             call_ig()
         elif check_if_crash_popup_is_there(device):
-            logger.info("Ig crashed, try to open it again...")
+            logger.info("Instagram crashed. Trying to reopen it...")
             call_ig()
         choose_cloned_app(device)
         random_sleep(3, 3, modulable=False)
@@ -297,7 +297,7 @@ def open_instagram(device):
 
     random_sleep()
     if configs.args.close_apps:
-        logger.info("Close all the other apps, to avoid interferences...")
+        logger.info("Close all other apps to avoid interference...")
         device.deviceV2.app_stop_all(excludes=[app_id])
         random_sleep()
     logger.debug("Setting FastInputIME as default keyboard.")
@@ -329,7 +329,7 @@ def open_instagram(device):
             device.start_screenrecord()
         except Exception as e:
             logger.error(
-                f"You can't use this feature without installing dependencies. Type that in console: 'pip3 install -U \"uiautomator2[image]\" -i https://pypi.doubanio.com/simple'. Exception: {e}"
+                f"You can't use this feature without installing dependencies. Type this in the console: 'pip3 install -U \"uiautomator2[image]\" -i https://pypi.doubanio.com/simple'. Exception: {e}"
             )
     return True
 
@@ -343,7 +343,7 @@ def close_instagram(device):
             device.stop_screenrecord(crash=False)
         except Exception as e:
             logger.error(
-                f"You can't use this feature without installing dependencies. Type that in console: 'pip3 install -U \"uiautomator2[image]\" -i https://pypi.doubanio.com/simple'. Exception: {e}"
+                f"You can't use this feature without installing dependencies. Type this in the console: 'pip3 install -U \"uiautomator2[image]\" -i https://pypi.doubanio.com/simple'. Exception: {e}"
             )
 
 
@@ -398,7 +398,7 @@ def show_ending_conditions():
         extra={"color": f"{Style.BRIGHT}{Fore.GREEN}"},
     )
     logger.info(
-        f"{'Total successfull actions:':<35} True (not mutable)",
+        f"{'Total successful actions:':<35} True (not mutable)",
         extra={"color": f"{Style.BRIGHT}{Fore.GREEN}"},
     )
     logger.info(
@@ -438,7 +438,7 @@ def pre_post_script(path: str, pre: bool = True):
                 logger.error(f"This exception has occurred: {ex}")
         else:
             logger.error(
-                f"File '{path}' not found. Check your spelling. (The start point for relative paths is this: '{os.getcwd()}')."
+                f"File '{path}' not found. Check the spelling. Paths are relative to: '{os.getcwd()}')."
             )
 
 
@@ -519,7 +519,7 @@ def save_crash(device):
             device.stop_screenrecord(crash=True)
         except Exception as e:
             logger.error(
-                f"You can't use this feature without installing dependencies. Type that in console: 'pip3 install -U \"uiautomator2[image]\" -i https://pypi.doubanio.com/simple'. Exception: {e}"
+                f"You can't use this feature without installing dependencies. Type this in the console: 'pip3 install -U \"uiautomator2[image]\" -i https://pypi.doubanio.com/simple'. Exception: {e}"
             )
         files = [f for f in os.listdir("./") if f.endswith(".mp4")]
         try:
@@ -558,7 +558,7 @@ def save_crash(device):
             device.start_screenrecord()
         except Exception as e:
             logger.error(
-                f"You can't use this feature without installing dependencies. Type that in console: 'pip3 install -U \"uiautomator2[image]\" -i https://pypi.doubanio.com/simple'. Exception: {e}"
+                f"You can't use this feature without installing dependencies. Type this in the console: 'pip3 install -U \"uiautomator2[image]\" -i https://pypi.doubanio.com/simple'. Exception: {e}"
             )
 
 
@@ -605,7 +605,7 @@ def can_repeat(current_session, max_sessions: int) -> bool:
     if current_session < max_sessions:
         return True
     logger.info(
-        "You reached the total-sessions limit! Finish.",
+        "You reached the total session limit. Finishing.",
         extra={"color": f"{Style.BRIGHT}{Fore.YELLOW}"},
     )
     return False
@@ -734,7 +734,7 @@ def init_on_things(source, args, sessions, session_state):
     interact_percentage = get_value(
         args.interact_percentage, "Chance of interacting: {}%", 40
     )
-    pm_percentage = get_value(args.pm_percentage, "Chance of send PM: {}%", 0)
+    pm_percentage = get_value(args.pm_percentage, "Chance of sending a PM: {}%", 0)
 
     return (
         on_interaction,
@@ -754,7 +754,7 @@ def set_time_delta(args):
     m, s = divmod(abs(args.time_delta_session), 60)
     h, m = divmod(m, 60)
     logger.info(
-        f"Time delta has set to {'' if args.time_delta_session >0 else '-'}{h:02d}:{m:02d}:{s:02d}."
+        f"Time delta is set to {'' if args.time_delta_session >0 else '-'}{h:02d}:{m:02d}:{s:02d}."
     )
 
 
