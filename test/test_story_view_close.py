@@ -77,9 +77,10 @@ def test_already_gone_needs_no_back():
 
 
 def test_multiple_foreign_advances_capped():
-    # username stays foreign and the frame needs several backs to disappear
-    state = _run(["someoneelse"], backs_to_close=4)
-    assert state.backs == 4, "must keep backing out until the frame is gone (max 4)"
+    # username stays foreign and the frame never goes away: the loop must
+    # give up after the 4-back cap instead of pressing back forever
+    state = _run(["someoneelse"], backs_to_close=99)
+    assert state.backs == 4, "must stop at the 4-back cap"
 
 
 def main():

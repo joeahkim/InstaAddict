@@ -994,6 +994,8 @@ def _close_story_view(story_view: CurrentStoryView, username: str):
     user's story: press back while any story frame is still showing so
     the target's profile ends up underneath again."""
     for _ in range(4):
+        if not story_view.getStoryFrame().exists(Timeout.ZERO):
+            break
         try:
             shown = story_view.getUsername().strip().casefold()
         except Exception:
@@ -1002,8 +1004,6 @@ def _close_story_view(story_view: CurrentStoryView, username: str):
             logger.debug(
                 f"Story viewer advanced to another user ({shown}). Closing it."
             )
-        if not story_view.getStoryFrame().exists(Timeout.ZERO):
-            break
         story_view.device.back()
         story_view.getStoryFrame().wait_gone(Timeout.SHORT)
 
