@@ -824,6 +824,14 @@ class PostsViewList:
                 media_count = media.count_items()
             except Exception:
                 media_count = 0
+            # Reels: no MEDIA_CONTAINER, use clips_media_component
+            if media_count == 0:
+                clips_media = self.device.find(
+                    resourceIdMatches=ResourceID.CLIPS_MEDIA_COMPONENT
+                )
+                if clips_media.exists():
+                    media_count = 1
+                    media = clips_media
             logger.debug(f"I can see {media_count} media(s) in this view..")
             try:
                 media_bounds = media.get_bounds() if media_count > 0 else None
@@ -1258,7 +1266,7 @@ class PostsViewList:
         )
         username = PostsViewList._normalize_ig_text(username)
         has_tags = self._has_tags()
-        for _ in range(8):
+        for _ in range(3):
             post_description = self.device.find(
                 index=-1,
                 resourceIdMatches=ResourceID.ROW_FEED_TEXT,
@@ -1281,6 +1289,22 @@ class PostsViewList:
                 )
                 return True, new_description, username, is_ad, is_hashtag, has_tags
             caption_text = self._find_caption_text_in_current_post(username)
+            if not caption_text:
+                # Reels layout fallback: clips_caption_component
+                clips_caption = self.device.find(
+                    resourceIdMatches=ResourceID.CLIPS_CAPTION_COMPONENT
+                )
+                if clips_caption.exists(Timeout.SHORT):
+                    caption_text = clips_caption.get_text()
+            if not caption_text:
+                # Reels: no feed-style description, don't swipe
+                # (swiping in Reels goes to next video, not more content)
+                clips_author = self.device.find(
+                    resourceIdMatches=ResourceID.CLIPS_AUTHOR_USERNAME
+                )
+                if clips_author.exists():
+                    logger.debug("Reels layout: no caption found, skipping duplicate check.")
+                    return False, "", username, is_ad, is_hashtag, has_tags
             if caption_text:
                 new_description = caption_text.upper()
                 if new_description != last_description:
@@ -1450,6 +1474,7 @@ class PostsViewList:
                         logger.info("Open post owner from description.")
                         comment_description.child().click()
                         return True, is_ad, is_hashtag
+                logger.debug("Feed layout: swiping UP to find post header.")
                 UniversalActions(self.device)._swipe_points(direction=Direction.UP)
                 post_owner_obj = self.device.find(
                     resourceIdMatches=ResourceID.ROW_FEED_PHOTO_PROFILE_NAME,
@@ -1457,6 +1482,15 @@ class PostsViewList:
             else:
                 post_owner_clickable = True
                 break
+
+        if not post_owner_clickable:
+            # Reels layout fallback: clips_author_username
+            post_owner_obj = self.device.find(
+                resourceIdMatches=ResourceID.CLIPS_AUTHOR_USERNAME
+            )
+            if post_owner_obj.exists(Timeout.SHORT):
+                post_owner_clickable = True
+                logger.debug("Found owner via clips_author_username (Reels layout).")
 
         if not post_owner_clickable:
             logger.info("Can't find the owner name, skip.")
@@ -1484,9 +1518,10 @@ class PostsViewList:
             return None, is_ad, is_hashtag
 
     def _get_post_owner_name(self):
-        return self.device.find(
-            resourceIdMatches=ResourceID.ROW_FEED_PHOTO_PROFILE_NAME
-        ).get_text()
+        obj = self.device.find(resourceIdMatches=ResourceID.ROW_FEED_PHOTO_PROFILE_NAME)
+        if not obj.exists():
+            obj = self.device.find(resourceIdMatches=ResourceID.CLIPS_AUTHOR_USERNAME)
+        return obj.get_text()
 
     def _describes_a_post(self, media):
         """IG 447+ moved the description from media_group to its inner image view."""
@@ -1503,6 +1538,12 @@ class PostsViewList:
     def _get_media_container(self):
         media = self.device.find(resourceIdMatches=ResourceID.CAROUSEL_AND_MEDIA_GROUP)
         if not media.exists():
+            # Reels fallback
+            clips_media = self.device.find(
+                resourceIdMatches=ResourceID.CLIPS_MEDIA_COMPONENT
+            )
+            if clips_media.exists():
+                return clips_media, clips_media.get_desc()
             return media, None
         # The feed keeps thin slivers of already scrolled posts at the top and the
         # bottom of the list. They match the same ids but describe nothing, and
@@ -1523,6 +1564,11 @@ class PostsViewList:
         the media ends - so the heart pressed belongs to the post interacted with."""
         buttons = self.device.find(resourceIdMatches=ResourceID.ROW_FEED_BUTTON_LIKE)
         if not buttons.exists():
+            # Reels fallback: sidebar like_button
+            reels_like = self.device.find(resourceIdMatches=ResourceID.LIKE_BUTTON)
+            if reels_like.exists():
+                logger.debug("Using Reels sidebar like_button.")
+                return reels_like
             return None
         try:
             media_bottom = media.get_bounds()["bottom"] if media is not None else 0
@@ -1666,10 +1712,22 @@ class PostsViewList:
         self.device.find(resourceIdMatches=ResourceID.ROW_FEED_BUTTON_COMMENT).click()
 
     def _check_if_liked(self, attempts: int = 3):
-        logger.debug("Check if like succeeded in post view.")
+        logger.debug(f"_check_if_liked (attempts={attempts})")
         bnt_like_obj = self.device.find(
             resourceIdMatches=ResourceID.ROW_FEED_BUTTON_LIKE
         )
+        if not bnt_like_obj.exists():
+            # Reels: like_button uses selected=true when liked (not content-desc)
+            reels_like = self.device.find(resourceIdMatches=ResourceID.LIKE_BUTTON)
+            if reels_like.exists(Timeout.SHORT):
+                is_selected = reels_like.get_selected()
+                logger.debug(f"Reels like_button selected={is_selected}")
+                if is_selected:
+                    logger.debug("Like is present.")
+                    return True
+                else:
+                    logger.debug("Like is not present.")
+                    return False
         if bnt_like_obj.exists():
             STR = "Liked"
             if self.device.find(descriptionMatches=case_insensitive_re(STR)).exists():
@@ -1679,8 +1737,11 @@ class PostsViewList:
                 logger.debug("Like is not present.")
                 return False
         if attempts <= 0:
-            # e.g. the clips viewer, which has no row_feed_button_like at all
             logger.debug("No like button on this screen, give up scrolling for it.")
+            return False
+        # Reels: don't swipe to find like button — swipe changes reel
+        if self.device.find(resourceIdMatches=ResourceID.CLIPS_AUTHOR_USERNAME).exists():
+            logger.debug("Reels layout: no like button found, skip swipe retry.")
             return False
         UniversalActions(self.device)._swipe_points(
             direction=Direction.DOWN, delta_y=100
@@ -1758,6 +1819,32 @@ class PostsViewList:
                         logger.debug(
                             f"Found owner name from comment layout: {owner_name}"
                         )
+
+            # Try 4: Reels layout — clips_author_username
+            if not owner_name:
+                clips_author = self.device.find(
+                    resourceIdMatches=ResourceID.CLIPS_AUTHOR_USERNAME
+                )
+                if clips_author.exists(Timeout.SHORT):
+                    owner_name = clips_author.get_text()
+                    if owner_name:
+                        logger.debug(
+                            f"Found owner name from clips_author_username: {owner_name}"
+                        )
+
+            # Try 5: Reels layout — clips_author_profile_pic content-desc
+            if not owner_name:
+                clips_pic = self.device.find(
+                    resourceIdMatches=ResourceID.CLIPS_AUTHOR_PROFILE_PIC
+                )
+                if clips_pic.exists(Timeout.SHORT):
+                    desc = clips_pic.get_desc()
+                    if desc and desc.startswith("Profile picture of "):
+                        owner_name = desc.replace("Profile picture of ", "").strip()
+                        if owner_name:
+                            logger.debug(
+                                f"Found owner name from clips profile pic: {owner_name}"
+                            )
 
         if not owner_name:
             logger.info("Can't find the owner name, need to use OCR.")
@@ -1999,7 +2086,9 @@ class OpenedPostView:
         """Detect the media type from the opened post itself.
         Used when the grid cell had no content description."""
         clips_container = self.device.find(
-            resourceIdMatches=case_insensitive_re(ResourceID.CLIPS_VIDEO_CONTAINER)
+            resourceIdMatches=case_insensitive_re(
+                f"{ResourceID.CLIPS_VIDEO_CONTAINER}|{ResourceID.CLIPS_MEDIA_COMPONENT}"
+            )
         )
         if clips_container.exists():
             logger.info("It's a Reel (detected after opening).")
@@ -2053,7 +2142,13 @@ class OpenedPostView:
         like_button = self.device.find(
             resourceIdMatches=case_insensitive_re(ResourceID.ROW_FEED_BUTTON_LIKE)
         )
-        return like_button if like_button.exists(Timeout.SHORT) else None
+        if like_button.exists(Timeout.SHORT):
+            return like_button
+        # Reels fallback: sidebar like_button
+        reels_like = self.device.find(resourceIdMatches=ResourceID.LIKE_BUTTON)
+        if reels_like.exists():
+            return reels_like
+        return None
 
     @staticmethod
     def _like_button_is_liked(like_button) -> bool:
@@ -2096,6 +2191,11 @@ class OpenedPostView:
             like_button = self.device.find(
                 resourceIdMatches=case_insensitive_re(ResourceID.ROW_FEED_BUTTON_LIKE)
             )
+            if not like_button.exists(Timeout.SHORT):
+                # Reels fallback: sidebar like_button
+                like_button = self.device.find(
+                    resourceIdMatches=case_insensitive_re(ResourceID.LIKE_BUTTON)
+                )
             if like_button.exists(Timeout.SHORT):
                 if self._like_button_is_liked(like_button):
                     logger.info("Post is already liked, nothing to do.")
