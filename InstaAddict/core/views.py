@@ -1266,7 +1266,7 @@ class PostsViewList:
         )
         username = PostsViewList._normalize_ig_text(username)
         has_tags = self._has_tags()
-        for _ in range(3):
+        for _ in range(8):
             post_description = self.device.find(
                 index=-1,
                 resourceIdMatches=ResourceID.ROW_FEED_TEXT,
