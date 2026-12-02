@@ -2504,14 +2504,19 @@ class OpenedPostView:
                     like_button.click()
                     UniversalActions.detect_block(self.device)
                     DeviceFacade.sleep_mode(SleepTime.SHORT)
-                    liked, like_button2 = self._is_post_liked()
-                    if not liked and like_button2 is not None:
-                        # One more tap on a freshly resolved heart, the
-                        # first may have resolved a stale node.
-                        like_button2.click()
-                        UniversalActions.detect_block(self.device)
-                        DeviceFacade.sleep_mode(SleepTime.SHORT)
-                        liked = self._is_post_liked()[0]
+                    # Cheap check on the clicked heart first; the full
+                    # verification (several seconds) only runs when it
+                    # does not report the like.
+                    liked = self._like_button_is_liked(like_button)
+                    if not liked:
+                        liked, like_button2 = self._is_post_liked()
+                        if not liked and like_button2 is not None:
+                            # One more tap on a freshly resolved heart, the
+                            # first may have resolved a stale node.
+                            like_button2.click()
+                            UniversalActions.detect_block(self.device)
+                            DeviceFacade.sleep_mode(SleepTime.SHORT)
+                            liked = self._is_post_liked()[0]
         return liked
 
     def start_video(self) -> bool:
@@ -3630,7 +3635,9 @@ class UniversalActions:
         if not args.disable_block_detection:
             return False
         logger.debug("Checking for block...")
-        if "blocked" in device.deviceV2.toast.get_message(1.0, 2.0, default=""):
+        if "blocked" in device.deviceV2.toast.get_message(
+            0.1, uniform(0.3, 0.5), default=""
+        ):
             logger.warning("Toast detected!")
         serius_block = device.find(
             className=ClassName.IMAGE,
