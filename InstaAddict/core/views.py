@@ -1303,7 +1303,9 @@ class PostsViewList:
                     resourceIdMatches=ResourceID.CLIPS_AUTHOR_USERNAME
                 )
                 if clips_author.exists():
-                    logger.debug("Reels layout: no caption found, skipping duplicate check.")
+                    logger.debug(
+                        "Reels layout: no caption found, skipping duplicate check."
+                    )
                     return False, "", username, is_ad, is_hashtag, has_tags
             if caption_text:
                 new_description = caption_text.upper()
@@ -1740,7 +1742,9 @@ class PostsViewList:
             logger.debug("No like button on this screen, give up scrolling for it.")
             return False
         # Reels: don't swipe to find like button — swipe changes reel
-        if self.device.find(resourceIdMatches=ResourceID.CLIPS_AUTHOR_USERNAME).exists():
+        if self.device.find(
+            resourceIdMatches=ResourceID.CLIPS_AUTHOR_USERNAME
+        ).exists():
             logger.debug("Reels layout: no like button found, skip swipe retry.")
             return False
         UniversalActions(self.device)._swipe_points(

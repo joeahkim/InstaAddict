@@ -19,6 +19,7 @@ class FakeView:
 def _device_with(markers, like_count_text=None):
     """find() answers by resource id: reels markers exist only when the
     viewer is showing, like_count carries the count when present."""
+
     def find(*, resourceId=None, resourceIdMatches=None, **_):
         if resourceId is not None:
             if resourceId.endswith("like_count") and like_count_text is not None:

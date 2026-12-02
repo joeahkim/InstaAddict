@@ -141,9 +141,7 @@ class FakeDevice:
 def _stable_view_helpers(monkeypatch):
     """Neutralize randomized timeout scaling / sleeps for determinism,
     scoped to each test via monkeypatch (no session-wide mutation)."""
-    monkeypatch.setattr(
-        DeviceFacade.View, "get_ui_timeout", staticmethod(lambda t: 0)
-    )
+    monkeypatch.setattr(DeviceFacade.View, "get_ui_timeout", staticmethod(lambda t: 0))
     monkeypatch.setattr(DeviceFacade, "sleep_mode", staticmethod(lambda s: None))
     DeviceFacade.View._MISS_STREAK = 0
     DeviceFacade.View._STALE_UNTIL = 0.0
@@ -193,7 +191,7 @@ def test_stale_window_skips_threshold():
 
 
 def test_dump_that_finds_nothing_resets_streak():
-    device = FakeDevice(hierarchy=HIERARCHY.replace("tab_bar\"", "nope\""))
+    device = FakeDevice(hierarchy=HIERARCHY.replace('tab_bar"', 'nope"'))
     view = make_view(
         StaleSelector(
             resourceIdMatches="(?i)(com.instagram.android:id/tab_bar)",

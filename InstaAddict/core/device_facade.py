@@ -596,9 +596,7 @@ class DeviceFacade:
                     # re-dump and tap the coordinates only if the
                     # node is still there under them
                     node = self._matching_dump_node()
-                    bounds = (
-                        self._node_bounds(node) if node is not None else None
-                    )
+                    bounds = self._node_bounds(node) if node is not None else None
                     if bounds is None or not (
                         bounds["left"] <= x_abs <= bounds["right"]
                         and bounds["top"] <= y_abs <= bounds["bottom"]
@@ -742,9 +740,7 @@ class DeviceFacade:
             selector = getattr(self.viewV2, "selector", None)
             if not isinstance(selector, dict):
                 return False
-            if selector.get("childOrSibling") or selector.get(
-                "childOrSiblingSelector"
-            ):
+            if selector.get("childOrSibling") or selector.get("childOrSiblingSelector"):
                 # chained child/sibling lookups cannot be matched
                 # reliably against a flat hierarchy dump
                 return False
@@ -850,9 +846,7 @@ class DeviceFacade:
                     DeviceFacade.View._MISS_STREAK = 0
                     return True
                 DeviceFacade.View._MISS_STREAK += 1
-                stale_window_active = (
-                    time.monotonic() < DeviceFacade.View._STALE_UNTIL
-                )
+                stale_window_active = time.monotonic() < DeviceFacade.View._STALE_UNTIL
                 if (
                     DeviceFacade.View._MISS_STREAK
                     >= DeviceFacade.View._STALE_MISS_THRESHOLD
