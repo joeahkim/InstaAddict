@@ -172,16 +172,12 @@ def _profile_view_with_grid(first_child_is_row, rows, last_row_children):
 
 
 def test_count_photo_in_view_legacy_layout():
-    obj = _profile_view_with_grid(
-        first_child_is_row=True, rows=3, last_row_children=3
-    )
+    obj = _profile_view_with_grid(first_child_is_row=True, rows=3, last_row_children=3)
     assert obj.count_photo_in_view() == (3, 0)
 
 
 def test_count_photo_in_view_new_layout_with_spacer():
-    obj = _profile_view_with_grid(
-        first_child_is_row=False, rows=3, last_row_children=2
-    )
+    obj = _profile_view_with_grid(first_child_is_row=False, rows=3, last_row_children=2)
     assert obj.count_photo_in_view() == (2, 2)
 
 
