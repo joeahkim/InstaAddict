@@ -28,6 +28,17 @@ def load_config(config):
     args = config.args
 
 
+def _timeout_scale() -> float:
+    """--timeout-scale as a positive finite float; 1.0 when unset or invalid."""
+    try:
+        scale = float(args.timeout_scale) if args is not None else 1.0
+    except (AttributeError, TypeError, ValueError):
+        return 1.0
+    if not isfinite(scale) or scale <= 0:
+        return 1.0
+    return scale
+
+
 def create_device(device_id, app_id):
     try:
         return DeviceFacade(device_id, app_id)
@@ -109,9 +120,13 @@ class DeviceFacade:
                 )
             else:
                 self.deviceV2 = uiautomator2.connect_adb_wifi(f"{device_id}")
-            self.deviceV2.jsonrpc.setConfigurator(
-                {"waitForIdleTimeout": 0, "waitForSelectorTimeout": 0}
-            )
+            # Instagram never reaches the idle state, so uiautomator's idle wait
+            # stalls every find(). Only drop it when the user opted into faster
+            # waits with --timeout-scale != 1; the default stays unchanged.
+            if _timeout_scale() != 1.0:
+                self.deviceV2.jsonrpc.setConfigurator(
+                    {"waitForIdleTimeout": 0, "waitForSelectorTimeout": 0}
+                )
         except ImportError:
             raise ImportError("Please install uiautomator2: pip3 install uiautomator2")
 
@@ -972,8 +987,7 @@ class DeviceFacade:
                 base = uniform(6.0, 8.0)
             else:
                 base = uniform(3.0, 5.0)
-            scale = float(args.timeout_scale) if args is not None else 1.0
-            return max(0.1, base / scale)
+            return max(0.1, base / _timeout_scale())
 
         def get_text(self, error=True, index=None):
             try:

@@ -3635,9 +3635,7 @@ class UniversalActions:
         if not args.disable_block_detection:
             return False
         logger.debug("Checking for block...")
-        if "blocked" in device.deviceV2.toast.get_message(
-            0.1, uniform(0.3, 0.5), default=""
-        ):
+        if "blocked" in device.deviceV2.toast.get_message(1.0, 2.0, default=""):
             logger.warning("Toast detected!")
         serius_block = device.find(
             className=ClassName.IMAGE,
