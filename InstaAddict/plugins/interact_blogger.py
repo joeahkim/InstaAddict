@@ -20,16 +20,16 @@ seed()
 
 
 class InteractBloggerPostLikers(Plugin):
-    """Handles the functionality of interacting with a blogger"""
+    """Handles interacting with a blogger"""
 
     def __init__(self):
         super().__init__()
-        self.description = "Handles the functionality of interacting with a blogger"
+        self.description = "Handles interacting with a blogger"
         self.arguments = [
             {
                 "arg": "--blogger",
                 "nargs": "+",
-                "help": "interact a specified blogger",
+                "help": "interact with a specified blogger",
                 "metavar": ("blogger1", "blogger2"),
                 "default": None,
                 "operation": True,

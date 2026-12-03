@@ -22,18 +22,16 @@ seed()
 
 
 class InteractHashtagLikers(Plugin):
-    """Handles the functionality of interacting with a hashtags likers"""
+    """Handles interacting with a hashtag's likers"""
 
     def __init__(self):
         super().__init__()
-        self.description = (
-            "Handles the functionality of interacting with a hashtags likers"
-        )
+        self.description = "Handles interacting with a hashtag's likers"
         self.arguments = [
             {
                 "arg": "--hashtag-likers-top",
                 "nargs": "+",
-                "help": "list of hashtags in top results with whose likers you want to interact",
+                "help": "list of hashtags in top results whose likers you want to interact with",
                 "metavar": ("hashtag1", "hashtag2"),
                 "default": None,
                 "operation": True,
@@ -41,7 +39,7 @@ class InteractHashtagLikers(Plugin):
             {
                 "arg": "--hashtag-likers-recent",
                 "nargs": "+",
-                "help": "list of hashtags in recent results with whose likers you want to interact",
+                "help": "list of hashtags in recent results whose likers you want to interact with",
                 "metavar": ("hashtag1", "hashtag2"),
                 "default": None,
                 "operation": True,

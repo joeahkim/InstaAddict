@@ -148,7 +148,7 @@ class Filter:
                 try:
                     self.conditions = json.load(json_file)
                     logger.warning(
-                        "Using filter.json is deprecated from version 2.3.0 and will stop working very soon, use filters.yml instead!"
+                        "filter.json is deprecated since version 2.3.0 and will stop working soon. Use filters.yml instead!"
                     )
                     sleep(5)
                 except Exception as e:
@@ -175,7 +175,7 @@ class Filter:
         else:
             if not args.disable_filters:
                 logger.warning(
-                    f"The filters file doesn't exists in your account folder (can't find {filter_path}). Download it from https://github.com/InstaAddict/bot/blob/08e1d7aff39ec47543fa78aadd7a2f034b9ae34d/config-examples/filters.yml and place it in your account folder!"
+                    f"The filters file doesn't exist in your account folder (can't find {filter_path}). Download it from https://github.com/InstaAddict/bot/blob/08e1d7aff39ec47543fa78aadd7a2f034b9ae34d/config-examples/filters.yml and place it in your account folder!"
                 )
 
     def is_num_likers_in_range(self, likes_on_post: str) -> bool:
@@ -193,7 +193,7 @@ class Filter:
                     return True
                 else:
                     logger.info(
-                        f"Post has not likes in range: {field_min_likers}-{field_max_likers}."
+                        f"Post is not in the likes range: {field_min_likers}-{field_max_likers}."
                     )
                     return False
         else:
@@ -289,7 +289,7 @@ class Filter:
 
         if profile_data.is_private and field_skip_if_public:
             logger.info(
-                f"@{username} has public account and you want to interact only private, skip.",
+                f"@{username} has a public account and you only want to interact with private ones. Skip.",
                 extra={"color": f"{Fore.CYAN}"},
             )
             return profile_data, self.return_check_profile(
@@ -297,7 +297,7 @@ class Filter:
             )
         elif profile_data.is_private and field_skip_if_private:
             logger.info(
-                f"@{username} has private account and you want to interact only public, skip.",
+                f"@{username} has a private account and you only want to interact with public ones. Skip.",
                 extra={"color": f"{Fore.CYAN}"},
             )
             return profile_data, self.return_check_profile(
@@ -337,7 +337,7 @@ class Filter:
             field_min_followings
         ):
             logger.info(
-                f"@{username} has less than {field_min_followings} followings, skip.",
+                f"@{username} is following fewer than {field_min_followings} accounts, skip.",
                 extra={"color": f"{Fore.CYAN}"},
             )
             return profile_data, self.return_check_profile(
@@ -347,7 +347,7 @@ class Filter:
             field_max_followings
         ):
             logger.info(
-                f"@{username} has more than {field_max_followings} followings, skip.",
+                f"@{username} is following more than {field_max_followings} accounts, skip.",
                 extra={"color": f"{Fore.CYAN}"},
             )
             return profile_data, self.return_check_profile(
@@ -377,7 +377,7 @@ class Filter:
             )
             if profile_data.mutual_friends < field_mutual_friends:
                 logger.info(
-                    f"@{username} has less then {field_mutual_friends} mutual friends, skip.",
+                    f"@{username} has fewer than {field_mutual_friends} mutual friends, skip.",
                     extra={"color": f"{Fore.CYAN}"},
                 )
                 return profile_data, self.return_check_profile(
@@ -399,7 +399,7 @@ class Filter:
             logger.debug("Checking if account is a business...")
         if field_skip_business and profile_data.has_business_category is True:
             logger.info(
-                f"@{username} has business account, skip.",
+                f"@{username} has a business account, skip.",
                 extra={"color": f"{Fore.CYAN}"},
             )
             return profile_data, self.return_check_profile(
@@ -407,7 +407,7 @@ class Filter:
             )
         if field_skip_non_business and profile_data.has_business_category is False:
             logger.info(
-                f"@{username} has non business account, skip.",
+                f"@{username} has a non-business account, skip.",
                 extra={"color": f"{Fore.CYAN}"},
             )
             return profile_data, self.return_check_profile(
@@ -436,7 +436,7 @@ class Filter:
             or field_specific_alphabet is not None
         ):
             logger.info(
-                f"@{username} has an empty biography, that means there isn't any mandatory things that can be checked. Skip.",
+                f"@{username} has an empty biography, that means there are no mandatory things to check. Skip.",
                 extra={"color": f"{Fore.CYAN}"},
             )
             return profile_data, self.return_check_profile(
@@ -461,7 +461,7 @@ class Filter:
                     ).search(cleaned_biography)
                     if blacklist_words is not None:
                         logger.info(
-                            f"@{username} found a blacklisted word '{w}' in biography, skip.",
+                            f"@{username} has a blacklisted word ('{w}') in their biography. Skip.",
                             extra={"color": f"{Fore.CYAN}"},
                         )
                         return profile_data, self.return_check_profile(
@@ -594,7 +594,7 @@ class Filter:
                 is_restricted = True
             else:
                 logger.warning(
-                    "Looks like this profile hasn't loaded yet! Wait a little bit more.."
+                    "Looks like this profile hasn't loaded yet! Wait a little longer."
                 )
                 if profile_picture.exists(Timeout.LONG):
                     logger.info("Profile loaded!")
@@ -653,7 +653,9 @@ class Filter:
         try:
             followings = profileView.getFollowingCount()
         except Exception as e:
-            logger.error(f"Cannot find followings count view, default is {followings}.")
+            logger.error(
+                f"Can't find the following count view. Defaulting to {followings}."
+            )
             logger.debug(f"Error: {e}")
         if followers is not None and followings is not None:
             return followers, followings
@@ -674,7 +676,7 @@ class Filter:
         try:
             private = profileView.isPrivateAccount()
         except Exception as e:
-            logger.error("Cannot find whether it is private or not")
+            logger.error("Can't tell whether the account is private")
             logger.debug(f"Error: {e}")
 
         return private

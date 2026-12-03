@@ -19,7 +19,7 @@ class ClonedApp(Plugin):
             },
             {
                 "arg": "--use-cloned-app",
-                "help": "use the cloned app instead the official, if the dialog box get displayed",
+                "help": "use the cloned app instead of the official one, if the dialog box shows up",
                 "action": "store_true",
             },
         ]
