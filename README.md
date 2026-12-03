@@ -128,7 +128,7 @@ InstaAddict actively tracks Instagram's UI changes. This is updated as fixes lan
 
 | Component    | Verified working                 |
 | ------------ | -------------------------------- |
-| Instagram    | 451.0.0.53.80                    |
+| Instagram    | 457.0.0.55.73                    |
 | uiautomator2 | 2.16.26                          |
 | Python       | **3.13.14**                      |
 | Platforms    | Windows, macOS, Termux (Android) |
