@@ -1177,8 +1177,13 @@ class PostsViewList:
                 n
                 for n in nodes
                 if re.fullmatch(r"\d[\d,.]*\s?[kKmM]?", n["text"] or "")
-                and abs(n["bounds"]["top"] - lb["top"]) <= 10
-                and abs(n["bounds"]["bottom"] - lb["bottom"]) <= 10
+                # IG 457: the count button is taller than the heart icon, so
+                # compare vertical centres instead of top/bottom edges.
+                and abs(
+                    (n["bounds"]["top"] + n["bounds"]["bottom"])
+                    - (lb["top"] + lb["bottom"])
+                )
+                <= 20
                 and 0 <= n["bounds"]["left"] - lb["right"] <= 40
             ]
             if candidates:
