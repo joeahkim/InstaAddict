@@ -1198,10 +1198,10 @@ class PostsViewList:
             likes = int(float(bare.group("n")) * mult)
             logger.info(f"This post has {likes} like(s).")
             return likes
-        # Reels like_count button: "Like number is328. View likes" (no
-        # space after "is", and the count may carry a k/m suffix).
+        # Reels like_count button: "Like number is 6347. View likes" (older
+        # builds had no space after "is"; the count may carry a k/m suffix).
         reels_count = re.search(
-            r"like number is(?P<n>\d+(?:\.\d+)?)(?P<s>[kKmM]?)\b",
+            r"like number is\s*(?P<n>\d+(?:\.\d+)?)(?P<s>[kKmM]?)\b",
             likes_view_text,
             re.IGNORECASE,
         )
