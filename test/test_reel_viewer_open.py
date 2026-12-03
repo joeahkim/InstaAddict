@@ -12,7 +12,9 @@ class _View:
 
 
 def _viewer(monkeypatch, container=False, sidebar_heart=False):
-    monkeypatch.setattr(views, "ResourceID", views.resources("com.instagram.android"))
+    monkeypatch.setattr(
+        views, "ResourceID", views.resources("com.instagram.android"), raising=False
+    )
 
     def find(**kw):
         if "descriptionMatches" in kw:  # find_reels_like_button
