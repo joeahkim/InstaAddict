@@ -2619,7 +2619,9 @@ class OpenedPostView:
                 f"{ResourceID.CLIPS_VIEWER_CONTAINER}|{ResourceID.ROOT_CLIPS_LAYOUT}"
             )
         )
-        return clips_viewer.exists()
+        # IG 457: the fullscreen viewer has neither container id, but it does
+        # have the sidebar heart (the in-feed fallback view does not).
+        return clips_viewer.exists() or find_reels_like_button(self.device).exists()
 
     def _watch_reel_bounded(self, watching_time: int) -> None:
         """Watch a reel without letting it loop past the configured time.

@@ -1010,7 +1010,6 @@ class DeviceFacade:
             try:
                 if self.viewV2.exists():
                     info = self.viewV2.info
-                    logger.debug(f"DEBUG like button info {info}")
                     return info["selected"]
                 logger.debug(
                     "Object has disappeared! Probably too short video which has been liked!"
