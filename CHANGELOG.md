@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.0.5 — Reels hashtag jobs, like verification & Instagram 457 support
+
+Makes hashtag jobs work with the Reels viewer and the new hashtag destination grid, verifies likes properly, and makes navigation more robust against stale UI state. Verified on Instagram 457.
+
+### Instagram UI compatibility
+
+Updated the test target to Instagram `457.0.0.55.73`.
+`hashtag-likers-top` now works when hashtag posts open in the Reels viewer: the owner, caption and like count are read from the Reels layout and the likers list is opened from the like-count button, including the `Like number is 6347. View likes` format of Instagram 457 (#47, thanks @fdanobey, and #37).
+Handle the SERP search pages and the hashtag "journey" destination grid, so hashtag navigation no longer loops or reports a failure after a successful click (#34, #38, thanks @fdanobey).
+Likes on Reels and in the new post viewer are verified after the heart click, Instagram's Notes heart (which reuses `like_button`) is ignored, and hearts without a resource id are found by their description (#46, thanks @fdanobey).
+Profile grids that start with a spacer view no longer shift which post gets opened (#46).
+The fullscreen reel viewer is now recognised by its sidebar heart, so the configured watch time on reels is no longer cut short.
+Swipe-to-fit on profiles uses the newer action-bar ids and falls back to the status bar when Instagram renames the bar.
+
+### Stability & reliability
+
+A transient foreground-app misreading during story and reel transitions no longer ends the session; the bot re-checks before treating it as a crash (#41, thanks @fdanobey).
+The story viewer is closed even when Instagram advanced to another user's story (#55, thanks @fdanobey).
+When uiautomator2's selector engine reports a visible element as missing, the bot falls back to the hierarchy dump instead of failing (#51, thanks @fdanobey).
+`timeout-scale` now also divides the UI wait timeouts. The idle-wait override is applied only when it is not 1, invalid values fall back to 1, and the block-detection toast window stays at 1–2 seconds (#36, thanks @verhovensky).
+Fewer redundant like verifications, which shortens each like by several seconds (#36).
+Fixed the "there is a notification" check, which never ran when the post owner could not be found.
+
 ## v1.0.4 — Blogger post-likers fixes & contributor robustness updates
 
 Fixes the endless loop on posts that show a bare like count, plus a round of reliability fixes from community contributors, and support for newer Instagram versions.

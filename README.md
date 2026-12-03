@@ -128,7 +128,7 @@ InstaAddict actively tracks Instagram's UI changes. This is updated as fixes lan
 
 | Component    | Verified working                 |
 | ------------ | -------------------------------- |
-| Instagram    | 440.0.0.46.86                    |
+| Instagram    | 457.0.0.55.73                    |
 | uiautomator2 | 2.16.26                          |
 | Python       | **3.13.14**                      |
 | Platforms    | Windows, macOS, Termux (Android) |
@@ -147,7 +147,7 @@ If something breaks on a newer Instagram version, please [open an issue](https:/
 - Realistic, randomized human-like delays and actions
 - Auto-creates your account config folder from a template on first run
 - Watches stories while interacting
-- Comments with emojis and [spintax logic](https://github.com/InstaAddict/docs/blob/main/configuration.md#spintax-support)
+- Comments with emojis and [spintax logic](https://docs.gramaddict.org/#/configuration)
 - Sends PMs
 - Types like a human (suggestion-faking rather than key-by-key typing)
 - Browses carousels and watches their contents
@@ -198,7 +198,7 @@ Get session activity reports sent straight to Telegram. [Setup guide here](https
 - A computer (Windows, macOS, or Linux)
 - **Python 3.13.14**
 - adb (Android Debug Bridge)
-- A physical Android device or an emulator (Android 4.4+)
+- A physical Android device or an emulator (Android 12+)
 
 ## Step 1: Install Python
 
@@ -244,6 +244,8 @@ On Windows, `pip --version` may be used instead.
 ## Step 2: Install InstaAddict
 
 Using a virtual environment is strongly recommended — it isolates this project's dependencies from everything else on your machine.
+
+> **Prefer [uv](https://docs.astral.sh/uv/)?** It can fetch Python for you, so you can skip Step 1. Create the venv with `uv venv --python 3.13` instead of the `python3 -m venv .venv` command below (3.13.14 is the verified release; if you want that exact one and uv can't find it, run `uv self update` first), activate it exactly as shown, then install with `uv pip install instaaddict` (or `uv pip install -r requirements.txt` if you cloned the repo).
 
 ```bash
 python3 -m venv .venv

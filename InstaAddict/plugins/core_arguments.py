@@ -186,6 +186,13 @@ class CoreArguments(Plugin):
                 "default": 1,
             },
             {
+                "arg": "--timeout-scale",
+                "nargs": None,
+                "help": "divides UI wait timeouts and the foreground-app check cache TTL (>1 speeds up waits and checks more often, <1 slows down)",
+                "metavar": 1,
+                "default": 1,
+            },
+            {
                 "arg": "--screen-sleep",
                 "help": "save your screen by turning it off during the inactive time, disabled by default",
                 "action": "store_true",

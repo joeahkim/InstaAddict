@@ -47,6 +47,53 @@ def case_insensitive_re(str_list):
     return f"(?i)({strings})"
 
 
+def find_reels_like_button(device):
+    """Find the reel-viewer sidebar heart (id/like_button).
+
+    Instagram reuses id/like_button for the Notes heart on profile grids
+    ("Tap to like note"), so require the Like/Liked content-desc to make
+    sure a note is never mistaken for a post heart."""
+    return device.find(
+        resourceIdMatches=case_insensitive_re(ResourceID.LIKE_BUTTON),
+        descriptionMatches=case_insensitive_re("^(Like|Liked)$"),
+    )
+
+
+def _reels_heart_is_liked(like_button) -> bool:
+    """Is the reel/post heart currently in the liked state?
+
+    Instagram's 2026-10 reel viewer stopped updating the accessibility
+    state of id/like_button: selected stays false and the content-desc
+    stays "Like" whether the reel is liked or not (the jsonrpc info is
+    simply stale). On that layout the heart swaps its icon ImageViews
+    instead, so fall back to comparing the number of child views.
+    Older builds toggle selected / "Liked" as before, and those signals
+    are checked first."""
+    try:
+        if like_button.get_selected():
+            return True
+    except DeviceFacade.JsonRpcError:
+        pass
+    try:
+        desc = (like_button.get_desc() or "").strip().lower()
+    except DeviceFacade.JsonRpcError:
+        desc = ""
+    if desc == "liked":
+        return True
+    # New layout: liked shows the filled heart as an extra overlay
+    # ImageView child; unliked keeps a single one. child(index) applies
+    # the className filter before indexing, which excludes text nodes.
+    try:
+        overlay = like_button.child(
+            index=1, classNameMatches=case_insensitive_re(ClassName.IMAGE_VIEW)
+        )
+        if overlay.exists():
+            return True
+    except DeviceFacade.JsonRpcError:
+        pass
+    return False
+
+
 class TabBarTabs(Enum):
     HOME = auto()
     SEARCH = auto()
@@ -253,7 +300,7 @@ class HashTagView:
 
     def _getFistImageView(self, recycler):
         obj = recycler.child(
-            resourceIdMatches=ResourceID.IMAGE_BUTTON,
+            resourceIdMatches=f"{ResourceID.IMAGE_BUTTON}|{ResourceID.IMAGE_PREVIEW}",
         )
         if obj.exists(Timeout.LONG):
             logger.debug("First image in view exists.")
@@ -291,7 +338,7 @@ class PlacesView:
 
     def _getFistImageView(self, recycler):
         obj = recycler.child(
-            resourceIdMatches=ResourceID.IMAGE_BUTTON,
+            resourceIdMatches=f"{ResourceID.IMAGE_BUTTON}|{ResourceID.IMAGE_PREVIEW}",
         )
         if obj.exists(Timeout.LONG):
             logger.debug("First image in view exists.")
@@ -335,11 +382,179 @@ class SearchView:
         return None
 
     def _getUsernameRow(self, username):
+        """Old layout: exact row_search_user_username row.
+        New layout: account rendered as nickname title with the username in
+        the 'username • X followers' subtitle."""
+        subtitle_row = self.device.find(
+            resourceIdMatches=case_insensitive_re(
+                ResourceID.ROW_SEARCH_KEYWORD_SUBTITLE
+            ),
+            className=ClassName.TEXT_VIEW,
+            textMatches=f"{re.escape(username)}[\\s\\u00a0]*[•\\u2022].*",
+        )
+        if subtitle_row.exists(Timeout.ZERO):
+            return subtitle_row
         return self.device.find(
             resourceIdMatches=case_insensitive_re(ResourceID.ROW_SEARCH_USER_USERNAME),
             className=ClassName.TEXT_VIEW,
             textMatches=case_insensitive_re(username),
         )
+
+    def _serpMarkersVisible(self, timeout) -> bool:
+        return self.device.find(
+            resourceIdMatches=case_insensitive_re(
+                ResourceID.SERP_JOURNEY_HEADER_QUERY_TEXT
+            )
+        ).exists(timeout) or self.device.find(
+            resourceIdMatches=case_insensitive_re(ResourceID.CHIPS_TAB_BAR_CONTAINER)
+        ).exists(
+            Timeout.ZERO
+        )
+
+    def _isOnHashtagDestinationGrid(self) -> bool:
+        """New Instagram layout: hashtag rows (top view and Tags tab) open a
+        SERP-like 'journey' page whose 'For you' tab IS the hashtag destination,
+        showing a media grid (image_button/image_preview cards) under the SERP
+        chrome. The classic hashtag page is gone."""
+        return self.device.find(
+            resourceId=ResourceID.IMAGE_BUTTON,
+            className=ClassName.IMAGE_VIEW,
+        ).exists(Timeout.SHORT) or self.device.find(
+            resourceId=ResourceID.IMAGE_PREVIEW,
+            className=ClassName.IMAGE_VIEW,
+        ).exists(
+            Timeout.ZERO
+        )
+
+    def _isOnSerpPage(self, job: str = "") -> bool:
+        # If the profile actually opened, we are not on a SERP page. Check
+        # this first so the scroll-based recheck below never runs on a real
+        # profile (only subtitle-located accounts, whose row click opens the
+        # SERP overview, ever reach the scroll).
+        if self._isOnProfileHeader():
+            return False
+        # Media grid visible means we are on the hashtag destination grid,
+        # not on a search overview page.
+        if "hashtag" in job and self._isOnHashtagDestinationGrid():
+            return False
+        if self._serpMarkersVisible(Timeout.SHORT):
+            return True
+        # SERP page may have opened pre-scrolled, hiding the header/chips
+        # above the fold; scroll back to the top and check again.
+        logger.debug("SERP markers not visible; scrolling to top to re-check.")
+        try:
+            info = self.device.get_info()
+            w = info["displayWidth"]
+            h = info["displayHeight"]
+            for _ in range(3):
+                self.device.swipe_points(
+                    w / 2, h * 0.3, w / 2, h * 0.85, random_x=False
+                )
+        except DeviceFacade.JsonRpcError as e:
+            logger.debug(f"Scroll-up failed: {e}")
+        return self._serpMarkersVisible(Timeout.SHORT)
+
+    def _clickSerpChip(self, label: str) -> bool:
+        chip = self.device.find(
+            resourceIdMatches=case_insensitive_re(ResourceID.PRISM_CHIP_LABEL),
+            textMatches=case_insensitive_re(label),
+        )
+        if not chip.exists(Timeout.SHORT):
+            return False
+        logger.debug(f"Clicking '{label}' chip on SERP page.")
+        for attempt in range(3):
+            try:
+                chip.click()
+            except DeviceFacade.JsonRpcError:
+                logger.debug("Chip label not clickable; tapping its center instead.")
+                try:
+                    b = chip.get_bounds()
+                    x = (b["left"] + b["right"]) // 2
+                    y = (b["top"] + b["bottom"]) // 2
+                    chip.click(coord=[x, y])
+                except Exception:
+                    return False
+            # success = chip selected (tab switched) OR the SERP chrome
+            # disappeared because the page morphed into old-style results
+            if chip.exists(Timeout.SHORT) and chip.get_property("selected"):
+                return True
+            if not self._serpMarkersVisible(Timeout.ZERO):
+                logger.debug(
+                    "SERP chrome gone after chip click; "
+                    "page morphed into results view."
+                )
+                return True
+            logger.debug(
+                f"'{label}' chip not selected after click {attempt + 1}; retrying."
+            )
+        return False
+
+    def _isOnProfileHeader(self) -> bool:
+        return self.device.find(
+            resourceIdMatches=case_insensitive_re(
+                f"{ResourceID.PROFILE_HEADER_AVATAR_CONTAINER_TOP_LEFT_STUB}"
+                f"|{ResourceID.ROW_PROFILE_HEADER_IMAGEVIEW}"
+            )
+        ).exists(Timeout.SHORT)
+
+    def _openTargetFromSerp(self, target: str, job: str = "account") -> bool:
+        is_hashtag = "hashtag" in job
+        chip_label = "Tags" if is_hashtag else "Accounts"
+        logger.debug(f"Search opened a SERP overview page; switching to {chip_label}.")
+        if not self._clickSerpChip(chip_label):
+            logger.warning(f"{chip_label} chip not found on SERP page.")
+            return False
+        # the results list may be scrolled; scroll it back to the top so the
+        # username row is on screen
+        try:
+            grid = self.device.find(
+                resourceIdMatches=case_insensitive_re(ResourceID.RECYCLER_VIEW)
+            )
+            if grid.exists(Timeout.ZERO):
+                grid.fling(Direction.UP)
+        except DeviceFacade.JsonRpcError as e:
+            logger.debug(f"Scroll-to-top of results failed: {e}")
+        # find the target row: hashtag row for hashtag jobs, otherwise the
+        # account row (old user_username layout or new keyword-subtitle layout)
+        row = (
+            self._getHashtagRow(target.lstrip("#"))
+            if is_hashtag
+            else self._getUsernameRow(target)
+        )
+        if row.exists(Timeout.MEDIUM):
+            logger.debug(f"Clicking result row for {target} on {chip_label} tab.")
+            for attempt in range(2):
+                try:
+                    row.click()
+                except DeviceFacade.JsonRpcError as e:
+                    # New layout: after a successful hashtag row click the app
+                    # bounces to the 'For you' destination grid and the row
+                    # disappears, so a re-click can raise 'not found'. Check
+                    # where we are before giving up.
+                    if is_hashtag and self._isOnHashtagDestinationGrid():
+                        logger.debug(
+                            "Result row gone but hashtag destination grid is "
+                            "visible; navigation already succeeded."
+                        )
+                        return True
+                    logger.warning(f"Failed to click result row for {target}: {e}")
+                    return False
+                if is_hashtag:
+                    if not self._isOnSerpPage(job):
+                        return True
+                elif self._isOnProfileHeader():
+                    return True
+                if self._isOnSerpPage(job):
+                    logger.debug("Still on SERP after row click; retrying row click.")
+                    continue
+            # neither SERP nor profile header: give it one more check
+            if is_hashtag or self._isOnProfileHeader():
+                return True
+            return (self._isOnProfileHeader() if is_hashtag else True) and (
+                not self._isOnSerpPage(job)
+            )
+        logger.warning(f"{target} not found on SERP {chip_label} tab.")
+        return False
 
     def _getHashtagRow(self, hashtag):
         return self.device.find(
@@ -436,6 +651,8 @@ class SearchView:
 
         if self._check_current_view(target, job):
             logger.info(f"{target} is in recent history.")
+            if self._isOnSerpPage(job):
+                return self._openTargetFromSerp(target, job)
             return True
 
         try:
@@ -460,15 +677,20 @@ class SearchView:
                 return False
         if self._check_current_view(target, job):
             logger.info(f"{target} is in top view.")
+            if self._isOnSerpPage(job):
+                return self._openTargetFromSerp(target, job)
             return True
         echo_text = self.device.find(resourceId=ResourceID.ECHO_TEXT)
         if echo_text.exists(Timeout.SHORT):
             logger.debug("Pressing on see all results.")
             echo_text.click()
-        # at this point we have the tabs available
-        self._switch_to_target_tag(job)
-        if self._check_current_view(target, job, in_place_tab=True):
-            return True
+            # at this point we have the tabs available
+            self._switch_to_target_tag(job)
+            if self._check_current_view(target, job, in_place_tab=True):
+                if self._isOnSerpPage(job):
+                    return self._openTargetFromSerp(target, job)
+                return True
+        logger.warning(f"{target} not found in search results; skipping.")
         return False
 
     def _switch_to_target_tag(self, job: str):
@@ -492,11 +714,13 @@ class SearchView:
                 return False
             else:
                 obj = self._getPlaceRow()
-        else:
+        elif "hashtag" in job:
             obj = self.device.find(
                 text=target,
                 resourceIdMatches=ResourceID.SEARCH_ROW_ITEM,
             )
+        else:
+            obj = self._getUsernameRow(target)
         if obj.exists():
             obj.click()
             return True
@@ -507,6 +731,20 @@ class PostsViewList:
     def __init__(self, device: DeviceFacade):
         self.device = device
         self.has_tags = False
+
+    def _is_reels_layout(self) -> bool:
+        """hashtag/place posts can open in the Reels-style clips viewer,
+        where the author row replaces all the feed-style containers.
+        The chrome may auto-hide while watching, so fall back to the
+        viewer containers when the author row is gone."""
+        for marker in (
+            ResourceID.CLIPS_AUTHOR_USERNAME,
+            ResourceID.CLIPS_VIEWER_CONTAINER,
+            ResourceID.CLIPS_VIDEO_CONTAINER,
+        ):
+            if self.device.find(resourceIdMatches=marker).exists():
+                return True
+        return False
 
     def swipe_to_fit_posts(self, swipe: SwipeTo):
         """calculate the right swipe amount necessary to swipe to next post in hashtag post view
@@ -519,6 +757,11 @@ class PostsViewList:
 
         # move type: half photo
         if swipe == SwipeTo.HALF_PHOTO:
+            # Reels: full-screen media, there is no half-photo to fit and
+            # the generic swipe would land on the next reel instead.
+            if self._is_reels_layout():
+                logger.debug("Reels layout: skipping HALF_PHOTO adjustment.")
+                return
             media_bounds = self._get_current_media_bounds(containers_content)
             if media_bounds is None:
                 logger.debug("Can't find media bounds, using screen fallback.")
@@ -542,6 +785,17 @@ class PostsViewList:
             logger.info(
                 "Scroll down to see next post.", extra={"color": f"{Fore.GREEN}"}
             )
+            # Reels: no gap_view between posts, a full viewport swipe is
+            # the only move that advances to the next reel.
+            if self._is_reels_layout():
+                logger.debug("Reels layout: swiping to next reel.")
+                self.device.swipe_points(
+                    displayWidth / 2,
+                    displayHeight * 0.8,
+                    displayWidth / 2,
+                    displayHeight * 0.2,
+                )
+                return
             gap_view_obj = self.device.find(index=-1, resourceIdMatches=containers_gap)
             obj1 = None
             no_gap_layout = False
@@ -760,6 +1014,20 @@ class PostsViewList:
 
     def _find_likers_container(self):
         universal_actions = UniversalActions(self.device)
+        # Reels-style viewers have no feed likes text: the count lives in
+        # the like_count button under the sidebar heart ("Like number isN.
+        # View likes"). Read it straight from there instead of swiping.
+        if self._is_reels_layout():
+            like_count = self.device.find(
+                resourceId=ResourceID.LIKE_COUNT,
+                className=ClassName.BUTTON,
+            )
+            if like_count.exists():
+                likes = self._get_number_of_likers_from_text(like_count.get_text())
+                logger.debug("Likers count found in Reels like_count button.")
+                return True, likes
+            logger.debug("Reels layout: no like_count button on this reel.")
+            return False, 0
         containers_gap = ResourceID.GAP_VIEW_AND_FOOTER_SPACE
         media_container = ResourceID.MEDIA_CONTAINER
         likes = 0
@@ -780,6 +1048,14 @@ class PostsViewList:
                 media_count = media.count_items()
             except Exception:
                 media_count = 0
+            # Reels: no MEDIA_CONTAINER, use clips_media_component
+            if media_count == 0:
+                clips_media = self.device.find(
+                    resourceIdMatches=ResourceID.CLIPS_MEDIA_COMPONENT
+                )
+                if clips_media.exists():
+                    media_count = 1
+                    media = clips_media
             logger.debug(f"I can see {media_count} media(s) in this view..")
             try:
                 media_bounds = media.get_bounds() if media_count > 0 else None
@@ -922,6 +1198,18 @@ class PostsViewList:
             likes = int(float(bare.group("n")) * mult)
             logger.info(f"This post has {likes} like(s).")
             return likes
+        # Reels like_count button: "Like number is 6347. View likes" (older
+        # builds had no space after "is"; the count may carry a k/m suffix).
+        reels_count = re.search(
+            r"like number is\s*(?P<n>\d+(?:\.\d+)?)(?P<s>[kKmM]?)\b",
+            likes_view_text,
+            re.IGNORECASE,
+        )
+        if reels_count:
+            mult = {"": 1, "k": 1_000, "m": 1_000_000}[reels_count.group("s").lower()]
+            likes = int(float(reels_count.group("n")) * mult)
+            logger.info(f"This post has {likes} like(s).")
+            return likes
         matches_likes = re.search(
             r"(?P<likes>\d+(?:\.\d+)?)(?P<suffix>[kKmM]?)\s+(?:others|likes)\b",
             likes_view_text,
@@ -965,6 +1253,18 @@ class PostsViewList:
         """Open likes container"""
         post_liked_by_a_following = False
         logger.info("Opening post likers.")
+        # Reels-style viewers show the count as a sidebar button ("Like
+        # number isN. View likes") that opens the likers bottom sheet.
+        if self._is_reels_layout():
+            reels_like_count = self.device.find(
+                resourceId=ResourceID.LIKE_COUNT,
+                className=ClassName.BUTTON,
+            )
+            if reels_like_count.exists():
+                logger.debug("Reels layout: opening likers from like_count button.")
+                reels_like_count.click()
+                DeviceFacade.sleep_mode(SleepTime.SHORT)
+                return
         facepil_stub = self.device.find(
             index=-1, resourceId=ResourceID.ROW_FEED_LIKE_COUNT_FACEPILE_STUB
         )
@@ -1168,6 +1468,16 @@ class PostsViewList:
                 ):
                     logger.debug("Description found in current post hierarchy.")
                     return caption["text"]
+        # Reels fallback: the caption lives in the content-desc of a
+        # clips_caption_component descendant, not in a feed text view.
+        for node in root.iter("node"):
+            if node.attrib.get("resource-id") != ResourceID.CLIPS_CAPTION_COMPONENT:
+                continue
+            for desc_node in node.iter("node"):
+                desc = desc_node.attrib.get("content-desc", "")
+                if len(desc) > 5:
+                    logger.debug("Description found in Reels caption component.")
+                    return PostsViewList._normalize_ig_text(desc)
         return None
 
     def _check_if_last_post(
@@ -1203,6 +1513,24 @@ class PostsViewList:
                 )
                 return True, new_description, username, is_ad, is_hashtag, has_tags
             caption_text = self._find_caption_text_in_current_post(username)
+            if not caption_text:
+                # Reels layout fallback: clips_caption_component
+                clips_caption = self.device.find(
+                    resourceIdMatches=ResourceID.CLIPS_CAPTION_COMPONENT
+                )
+                if clips_caption.exists(Timeout.SHORT):
+                    caption_text = clips_caption.get_text()
+            if not caption_text:
+                # Reels: no feed-style description, don't swipe
+                # (swiping in Reels goes to next video, not more content)
+                clips_author = self.device.find(
+                    resourceIdMatches=ResourceID.CLIPS_AUTHOR_USERNAME
+                )
+                if clips_author.exists():
+                    logger.debug(
+                        "Reels layout: no caption found, skipping duplicate check."
+                    )
+                    return False, "", username, is_ad, is_hashtag, has_tags
             if caption_text:
                 new_description = caption_text.upper()
                 if new_description != last_description:
@@ -1212,6 +1540,11 @@ class PostsViewList:
                 )
                 return True, new_description, username, is_ad, is_hashtag, has_tags
             else:
+                # Reels: there is no feed-style description and swiping down
+                # would move to the next reel, so accept the missing caption.
+                if self._is_reels_layout():
+                    logger.debug("Reels layout: no caption found on this reel.")
+                    return False, "", username, is_ad, is_hashtag, has_tags
                 post_buttons = self.device.find(
                     resourceId=ResourceID.ROW_FEED_VIEW_GROUP_BUTTONS
                 )
@@ -1312,6 +1645,21 @@ class PostsViewList:
         """returns a tuple[var, bool, bool]"""
         is_ad = False
         is_hashtag = False
+        # Reels: the author row replaces the feed header, get the owner
+        # from it right away - the feed swipes below would change reel.
+        clips_author = self.device.find(
+            resourceIdMatches=ResourceID.CLIPS_AUTHOR_USERNAME
+        )
+        if clips_author.exists():
+            logger.debug("Found owner via clips_author_username (Reels layout).")
+            if mode == Owner.OPEN:
+                logger.info("Open post owner.")
+                clips_author.click()
+                return True, is_ad, is_hashtag
+            elif mode == Owner.GET_NAME:
+                owner_name = clips_author.get_text()
+                return owner_name, is_ad, is_hashtag
+            return True, is_ad, is_hashtag
         if username is None:
             post_owner_obj = self.device.find(
                 resourceIdMatches=ResourceID.ROW_FEED_PHOTO_PROFILE_NAME
@@ -1325,7 +1673,7 @@ class PostsViewList:
                 notification = self.device.find(
                     resourceIdMatches=ResourceID.NOTIFICATION_MESSAGE
                 )
-                if not post_owner_obj.exists and notification.exists():
+                if not post_owner_obj.exists() and notification.exists():
                     logger.warning(
                         "There is a notification there! Please disable them in settings.. We will wait 10 seconds before continue.."
                     )
@@ -1352,6 +1700,7 @@ class PostsViewList:
                         logger.info("Open post owner from description.")
                         comment_description.child().click()
                         return True, is_ad, is_hashtag
+                logger.debug("Feed layout: swiping UP to find post header.")
                 UniversalActions(self.device)._swipe_points(direction=Direction.UP)
                 post_owner_obj = self.device.find(
                     resourceIdMatches=ResourceID.ROW_FEED_PHOTO_PROFILE_NAME,
@@ -1359,6 +1708,15 @@ class PostsViewList:
             else:
                 post_owner_clickable = True
                 break
+
+        if not post_owner_clickable:
+            # Reels layout fallback: clips_author_username
+            post_owner_obj = self.device.find(
+                resourceIdMatches=ResourceID.CLIPS_AUTHOR_USERNAME
+            )
+            if post_owner_obj.exists(Timeout.SHORT):
+                post_owner_clickable = True
+                logger.debug("Found owner via clips_author_username (Reels layout).")
 
         if not post_owner_clickable:
             logger.info("Can't find the owner name, skip.")
@@ -1386,9 +1744,10 @@ class PostsViewList:
             return None, is_ad, is_hashtag
 
     def _get_post_owner_name(self):
-        return self.device.find(
-            resourceIdMatches=ResourceID.ROW_FEED_PHOTO_PROFILE_NAME
-        ).get_text()
+        obj = self.device.find(resourceIdMatches=ResourceID.ROW_FEED_PHOTO_PROFILE_NAME)
+        if not obj.exists():
+            obj = self.device.find(resourceIdMatches=ResourceID.CLIPS_AUTHOR_USERNAME)
+        return obj.get_text()
 
     def _describes_a_post(self, media):
         """IG 447+ moved the description from media_group to its inner image view."""
@@ -1405,6 +1764,12 @@ class PostsViewList:
     def _get_media_container(self):
         media = self.device.find(resourceIdMatches=ResourceID.CAROUSEL_AND_MEDIA_GROUP)
         if not media.exists():
+            # Reels fallback
+            clips_media = self.device.find(
+                resourceIdMatches=ResourceID.CLIPS_MEDIA_COMPONENT
+            )
+            if clips_media.exists():
+                return clips_media, clips_media.get_desc()
             return media, None
         # The feed keeps thin slivers of already scrolled posts at the top and the
         # bottom of the list. They match the same ids but describe nothing, and
@@ -1423,8 +1788,14 @@ class PostsViewList:
         """A feed post is not one container: its media and its buttons row are flat
         siblings of the list. Pair them by geometry - the buttons row starts where
         the media ends - so the heart pressed belongs to the post interacted with."""
+
         buttons = self.device.find(resourceIdMatches=ResourceID.ROW_FEED_BUTTON_LIKE)
         if not buttons.exists():
+            # Reels fallback: sidebar like_button (never the Notes heart)
+            reels_like = find_reels_like_button(self.device)
+            if reels_like.exists():
+                logger.debug("Using Reels sidebar like_button.")
+                return reels_like
             return None
         try:
             media_bottom = media.get_bounds()["bottom"] if media is not None else 0
@@ -1568,10 +1939,23 @@ class PostsViewList:
         self.device.find(resourceIdMatches=ResourceID.ROW_FEED_BUTTON_COMMENT).click()
 
     def _check_if_liked(self, attempts: int = 3):
-        logger.debug("Check if like succeeded in post view.")
+        logger.debug(f"_check_if_liked (attempts={attempts})")
         bnt_like_obj = self.device.find(
             resourceIdMatches=ResourceID.ROW_FEED_BUTTON_LIKE
         )
+        if not bnt_like_obj.exists():
+            # Reels: like_button uses selected=true when liked (not
+            # content-desc). Filter out the Notes heart reusing the id.
+            reels_like = find_reels_like_button(self.device)
+            if reels_like.exists(Timeout.SHORT):
+                is_selected = reels_like.get_selected()
+                logger.debug(f"Reels like_button selected={is_selected}")
+                if is_selected:
+                    logger.debug("Like is present.")
+                    return True
+                else:
+                    logger.debug("Like is not present.")
+                    return False
         if bnt_like_obj.exists():
             STR = "Liked"
             if self.device.find(descriptionMatches=case_insensitive_re(STR)).exists():
@@ -1581,8 +1965,13 @@ class PostsViewList:
                 logger.debug("Like is not present.")
                 return False
         if attempts <= 0:
-            # e.g. the clips viewer, which has no row_feed_button_like at all
             logger.debug("No like button on this screen, give up scrolling for it.")
+            return False
+        # Reels: don't swipe to find like button — swipe changes reel
+        if self.device.find(
+            resourceIdMatches=ResourceID.CLIPS_AUTHOR_USERNAME
+        ).exists():
+            logger.debug("Reels layout: no like button found, skip swipe retry.")
             return False
         UniversalActions(self.device)._swipe_points(
             direction=Direction.DOWN, delta_y=100
@@ -1660,6 +2049,32 @@ class PostsViewList:
                         logger.debug(
                             f"Found owner name from comment layout: {owner_name}"
                         )
+
+            # Try 4: Reels layout — clips_author_username
+            if not owner_name:
+                clips_author = self.device.find(
+                    resourceIdMatches=ResourceID.CLIPS_AUTHOR_USERNAME
+                )
+                if clips_author.exists(Timeout.SHORT):
+                    owner_name = clips_author.get_text()
+                    if owner_name:
+                        logger.debug(
+                            f"Found owner name from clips_author_username: {owner_name}"
+                        )
+
+            # Try 5: Reels layout — clips_author_profile_pic content-desc
+            if not owner_name:
+                clips_pic = self.device.find(
+                    resourceIdMatches=ResourceID.CLIPS_AUTHOR_PROFILE_PIC
+                )
+                if clips_pic.exists(Timeout.SHORT):
+                    desc = clips_pic.get_desc()
+                    if desc and desc.startswith("Profile picture of "):
+                        owner_name = desc.replace("Profile picture of ", "").strip()
+                        if owner_name:
+                            logger.debug(
+                                f"Found owner name from clips profile pic: {owner_name}"
+                            )
 
         if not owner_name:
             logger.info("Can't find the owner name, need to use OCR.")
@@ -1882,7 +2297,10 @@ class OpenedPostView:
         self.has_tags = False
 
     def is_post_opened(self) -> bool:
-        """Confirm a post detail or the reels viewer is actually showing."""
+        """Confirm a post detail or the reels viewer is actually showing.
+        The reel sidebar like_button must be matched by desc (Like/Liked):
+        on a profile grid the same id belongs to the Notes heart and would
+        wrongly confirm a post as opened."""
         post_media = self.device.find(
             resourceIdMatches=case_insensitive_re(
                 "|".join(
@@ -1890,18 +2308,21 @@ class OpenedPostView:
                         ResourceID.MEDIA_CONTAINER,
                         ResourceID.VIDEO_CONTAINER_AND_CLIPS_VIDEO_CONTAINER,
                         ResourceID.ROW_FEED_BUTTON_LIKE,
-                        ResourceID.LIKE_BUTTON,
                     ]
                 )
             )
         )
-        return post_media.exists(Timeout.MEDIUM)
+        if post_media.exists(Timeout.MEDIUM):
+            return True
+        return find_reels_like_button(self.device).exists(Timeout.SHORT)
 
     def detect_opened_media_type(self) -> MediaType:
         """Detect the media type from the opened post itself.
         Used when the grid cell had no content description."""
         clips_container = self.device.find(
-            resourceIdMatches=case_insensitive_re(ResourceID.CLIPS_VIDEO_CONTAINER)
+            resourceIdMatches=case_insensitive_re(
+                f"{ResourceID.CLIPS_VIDEO_CONTAINER}|{ResourceID.CLIPS_MEDIA_COMPONENT}"
+            )
         )
         if clips_container.exists():
             logger.info("It's a Reel (detected after opening).")
@@ -1935,6 +2356,35 @@ class OpenedPostView:
         )
         return MediaType.PHOTO
 
+    def _get_media_view(self) -> Optional[DeviceFacade.View]:
+        """The opened-post viewer keeps thin slivers of the previous/next
+        post at the screen edges; they match MEDIA_CONTAINER but are not
+        the post being watched. Pick the biggest container instead of the
+        first match, which is what sent double taps into a 300px strip."""
+        candidates = self.device.find(
+            resourceIdMatches=case_insensitive_re(ResourceID.MEDIA_CONTAINER)
+        )
+        if not candidates.exists():
+            return None
+        best = None
+        best_area = 0
+        for index in range(candidates.count_items()):
+            candidate = self.device.find(
+                resourceIdMatches=case_insensitive_re(ResourceID.MEDIA_CONTAINER),
+                index=index,
+            )
+            try:
+                bounds = candidate.get_bounds()
+            except DeviceFacade.JsonRpcError:
+                continue
+            area = (bounds["right"] - bounds["left"]) * (
+                bounds["bottom"] - bounds["top"]
+            )
+            if area > best_area:
+                best = candidate
+                best_area = area
+        return best
+
     def _get_post_like_button(self) -> Optional[DeviceFacade.View]:
         post_media_view = self.device.find(resourceIdMatches=ResourceID.MEDIA_CONTAINER)
         if post_media_view.exists(Timeout.MEDIUM):
@@ -1944,12 +2394,53 @@ class OpenedPostView:
                     resourceIdMatches=ResourceID.ROW_FEED_BUTTON_LIKE
                 )
                 if like_button.viewV2 is not None or attempt == 3:
-                    return like_button if like_button.exists() else None
+                    if like_button.exists():
+                        return like_button
+                    # The paired lookup failed (e.g. the media container
+                    # matched was a sliver of a scrolled post, or the heart
+                    # lost its resource-id). Fall through to the flat
+                    # fallbacks below instead of giving up.
+                    break
                 UniversalActions(self.device)._swipe_points(
                     direction=Direction.DOWN, delta_y=100
                 )
                 attempt += 1
+        # IG 4xx flattened the opened post: the heart is no longer below a
+        # media container but a flat sibling of the media, inside the buttons
+        # row. Fallback to the button itself.
+        like_button = self.device.find(
+            resourceIdMatches=case_insensitive_re(ResourceID.ROW_FEED_BUTTON_LIKE)
+        )
+        if like_button.exists(Timeout.SHORT):
+            return like_button
+        # Newer viewers keep a heart Button with no resource-id at all —
+        # pair it by desc.
+        heart_by_desc = self.device.find(
+            classNameMatches=case_insensitive_re(ClassName.BUTTON_OR_TEXTVIEW_REGEX),
+            descriptionMatches=case_insensitive_re("^Like$"),
+        )
+        if heart_by_desc.exists(Timeout.SHORT):
+            return heart_by_desc
+        # Reels fallback: sidebar like_button (never the Notes heart)
+        reels_like = find_reels_like_button(self.device)
+        if reels_like.exists():
+            return reels_like
         return None
+
+    @staticmethod
+    def _like_button_is_liked(like_button) -> bool:
+        """The heart signals its state via the selected flag and, on newer
+        layouts, via a content-desc of "Liked" instead of "Like"."""
+        try:
+            if like_button.get_selected():
+                return True
+        except DeviceFacade.JsonRpcError:
+            pass
+        try:
+            desc = (like_button.get_desc() or "").strip().lower()
+        except DeviceFacade.JsonRpcError:
+            desc = ""
+        return desc == "liked"
 
     def _is_post_liked(self) -> Tuple[Optional[bool], Optional[DeviceFacade.View]]:
         """
@@ -1961,7 +2452,7 @@ class OpenedPostView:
         if not like_btn_view:
             return False, None
 
-        return like_btn_view.get_selected(), like_btn_view
+        return self._like_button_is_liked(like_btn_view), like_btn_view
 
     def like_post(self) -> bool:
         """
@@ -1969,22 +2460,27 @@ class OpenedPostView:
         :return: post has been liked
         :rtype: bool
         """
-        post_media_view = self.device.find(
-            resourceIdMatches=case_insensitive_re(ResourceID.MEDIA_CONTAINER)
-        )
+        post_media_view = self._get_media_view()
         liked = False
-        if not post_media_view.exists():
+        if post_media_view is None:
             like_button = self.device.find(
                 resourceIdMatches=case_insensitive_re(ResourceID.ROW_FEED_BUTTON_LIKE)
             )
+            if not like_button.exists(Timeout.SHORT):
+                # Reels fallback: sidebar like_button (never the Notes heart)
+                like_button = find_reels_like_button(self.device)
             if like_button.exists(Timeout.SHORT):
+                if self._like_button_is_liked(like_button):
+                    logger.info("Post is already liked, nothing to do.")
+                    return True
                 logger.info("Liking post via the little heart ❤️.")
                 like_button.click()
                 UniversalActions.detect_block(self.device)
-                liked = like_button.get_selected()
+                DeviceFacade.sleep_mode(SleepTime.SHORT)
+                liked = self._like_button_is_liked(like_button)
             else:
                 logger.error("Can't find the media container nor the like button!")
-        elif post_media_view.exists():
+        else:
             logger.info("Liking post.")
             if self.has_tags:
                 logger.info(
@@ -1993,16 +2489,34 @@ class OpenedPostView:
                 like_button = self._get_post_like_button()
                 if like_button is not None:
                     like_button.click()
-                    liked, _ = self._is_post_liked()
+                    UniversalActions.detect_block(self.device)
+                    DeviceFacade.sleep_mode(SleepTime.SHORT)
+                    liked = self._like_button_is_liked(like_button)
                 else:
                     logger.warning("Can't find the like button object!")
             else:
                 post_media_view.double_click()
+                UniversalActions.detect_block(self.device)
+                DeviceFacade.sleep_mode(SleepTime.SHORT)
                 liked, like_button = self._is_post_liked()
                 if not liked and like_button is not None:
                     logger.info("Double click failed, clicking on the little heart ❤️.")
                     like_button.click()
-                    liked, _ = self._is_post_liked()
+                    UniversalActions.detect_block(self.device)
+                    DeviceFacade.sleep_mode(SleepTime.SHORT)
+                    # Cheap check on the clicked heart first; the full
+                    # verification (several seconds) only runs when it
+                    # does not report the like.
+                    liked = self._like_button_is_liked(like_button)
+                    if not liked:
+                        liked, like_button2 = self._is_post_liked()
+                        if not liked and like_button2 is not None:
+                            # One more tap on a freshly resolved heart, the
+                            # first may have resolved a stale node.
+                            like_button2.click()
+                            UniversalActions.detect_block(self.device)
+                            DeviceFacade.sleep_mode(SleepTime.SHORT)
+                            liked = self._is_post_liked()[0]
         return liked
 
     def start_video(self) -> bool:
@@ -2030,10 +2544,8 @@ class OpenedPostView:
         if in_fullscreen:
             logger.debug("Video is already in full screen.")
             return True
-        post_media_view = self.device.find(
-            resourceIdMatches=case_insensitive_re(ResourceID.MEDIA_CONTAINER)
-        )
-        if post_media_view.exists():
+        post_media_view = self._get_media_view()
+        if post_media_view is not None:
             logger.info("Going in full screen.")
             post_media_view.click()
             in_fullscreen, _ = self._is_video_in_fullscreen()
@@ -2045,6 +2557,8 @@ class OpenedPostView:
         :return: None
         :rtype: None
         """
+        time_left = 0
+        watching_time = 0
         if (
             media_type
             in (MediaType.IGTV, MediaType.REEL, MediaType.VIDEO, MediaType.UNKNOWN)
@@ -2065,6 +2579,13 @@ class OpenedPostView:
             logger.info(
                 f"Watching video for {watching_time if watching_time > 0 else 'few '}s."
             )
+            if media_type == MediaType.REEL and in_fullscreen:
+                # The reel viewer exposes no readable duration: when the
+                # configured watch time is longer than the reel, it loops and
+                # can fall back to the in-feed view. Watch in short chunks and
+                # stop as soon as the fullscreen clips viewer is gone.
+                self._watch_reel_bounded(watching_time)
+                return None
 
         elif (
             media_type in (MediaType.CAROUSEL, MediaType.PHOTO)
@@ -2089,6 +2610,40 @@ class OpenedPostView:
                 return 0
         return 0
 
+    def _is_reel_viewer_open(self) -> bool:
+        """The fullscreen clips viewer (root_clips_layout / clips_viewer_container)
+        only exists while the reel player is showing; it disappears when IG
+        falls back to the in-feed view."""
+        clips_viewer = self.device.find(
+            resourceIdMatches=case_insensitive_re(
+                f"{ResourceID.CLIPS_VIEWER_CONTAINER}|{ResourceID.ROOT_CLIPS_LAYOUT}"
+            )
+        )
+        # IG 457: the fullscreen viewer has neither container id, but it does
+        # have the sidebar heart (the in-feed fallback view does not).
+        return clips_viewer.exists() or find_reels_like_button(self.device).exists()
+
+    def _watch_reel_bounded(self, watching_time: int) -> None:
+        """Watch a reel without letting it loop past the configured time.
+
+        Reels expose no readable duration, so a configured watch time longer
+        than the reel makes it loop; after a couple of loops IG sometimes
+        reverts to the in-feed view mid-interaction. Poll in short chunks and
+        abort early once the fullscreen reel viewer is gone or a loop restart
+        (video position resets) is detected."""
+        CHUNK = 2
+        elapsed = 0
+        while elapsed < watching_time:
+            sleep(min(CHUNK, watching_time - elapsed))
+            elapsed += CHUNK
+            if elapsed >= watching_time:
+                break
+            if not self._is_reel_viewer_open():
+                logger.info(
+                    "Reel viewer closed (loop fallback?) — stopping watch early."
+                )
+                return
+
     def _is_video_in_fullscreen(self) -> Tuple[bool, DeviceFacade.View]:
         """
         Check if video is in full-screen mode
@@ -2104,12 +2659,36 @@ class OpenedPostView:
         """
         Check if video has been liked
         """
-        like_button = self.device.find(
-            resourceIdMatches=case_insensitive_re(ResourceID.LIKE_BUTTON)
-        )
+        like_button = find_reels_like_button(self.device)
         if like_button.exists():
-            return like_button.get_selected(), like_button
+            return _reels_heart_is_liked(like_button), like_button
+        # Reels/videos opened in the post viewer (feed-style layout) use the
+        # feed like button, not the fullscreen sidebar one.
+        feed_like_button = self.device.find(
+            resourceIdMatches=case_insensitive_re(ResourceID.ROW_FEED_BUTTON_LIKE)
+        )
+        if feed_like_button.exists():
+            return _reels_heart_is_liked(feed_like_button), feed_like_button
         return False, None
+
+    def _is_video_liked_with_reveal(
+        self,
+    ) -> Tuple[Optional[bool], Optional[DeviceFacade.View]]:
+        """Same as _is_video_liked, but when no like button is visible at all
+        and the video is fullscreen, tap once to reveal the reel viewer chrome
+        (IG hides the action bar until a tap) and re-check."""
+        liked, like_button = self._is_video_liked()
+        if like_button is not None:
+            return liked, like_button
+        full_screen, video = self._is_video_in_fullscreen()
+        if full_screen:
+            logger.debug("Revealing video chrome to check the like state...")
+            video.click()
+            # exists() polls with a 0s timeout by default, so wait for the
+            # chrome to render before re-checking.
+            DeviceFacade.sleep_mode(SleepTime.SHORT)
+            liked, like_button = self._is_video_liked()
+        return liked, like_button
 
     def _has_tags(self) -> bool:
         tags_icon = self.device.find(
@@ -2124,27 +2703,42 @@ class OpenedPostView:
         :return: video has been liked
         :rtype: bool
         """
-        sidebar = self.device.find(
-            resourceIdMatches=case_insensitive_re(ResourceID.UFI_STACK)
-        )
         liked = False
         full_screen, obj = self._is_video_in_fullscreen()
         if full_screen:
             logger.info("Liking video.")
             obj.double_click()
             UniversalActions.detect_block(self.device)
-            if not sidebar.exists():
+            # Covers both reel viewer layouts: the feed-style post viewer
+            # (row_feed_button_like) and the fullscreen sidebar (like_button).
+            liked, like_button = self._is_video_liked()
+            if not liked and like_button is None:
+                # Chrome hidden: reveal it and re-check before falling back
+                # to the heart button.
                 logger.debug("Showing sidebar...")
                 obj.click()
+                DeviceFacade.sleep_mode(SleepTime.SHORT)
+            # Both the double tap and the heart register asynchronously and,
+            # on the 2026-10 reel viewer, the accessibility state never
+            # flips at all (see _reels_heart_is_liked). Give the animation
+            # time to settle before verifying, otherwise a working like is
+            # reported as failed and the retry click unlikes the reel.
+            DeviceFacade.sleep_mode(SleepTime.SHORT)
             liked, like_button = self._is_video_liked()
             if not liked:
                 logger.info("Double click failed, clicking on the little heart ❤️.")
                 if like_button is not None:
                     like_button.click()
                     UniversalActions.detect_block(self.device)
-                else:
-                    logger.error("We are seeing another video.")
-                liked, _ = self._is_video_liked()
+                    # The heart click registers asynchronously: the icon
+                    # overlay / selected flag only settle after the
+                    # animation. Re-verify on a freshly resolved heart
+                    # instead of trusting the stale node.
+                    DeviceFacade.sleep_mode(SleepTime.SHORT)
+                    liked, _ = self._is_video_liked_with_reveal()
+        else:
+            logger.error("We are seeing another video.")
+            liked, _ = self._is_video_liked()
         return liked
 
     def _getListViewLikers(self):
@@ -2201,16 +2795,64 @@ class PostsGridView:
         )
         return profile_tabs.exists(Timeout.SHORT)
 
+    def _get_grid_row(self, post_list_view, row: int):
+        """Return the Nth row of post cells from the grid list.
+
+        Instagram flip-flops between builds on whether the grid list starts
+        with a tiny gap_binder_group spacer View: some builds put the first
+        post row at raw child index 0, the 2026-10 build inserts the spacer
+        at index 0 and shifts every row one position later. A static offset
+        is wrong on one of the two layouts (the bot clicked cell N+1, or
+        nothing at the last row, and the failed opens piled up crash
+        dumps). Probe where the first LinearLayout row sits and index from
+        there, so both layouts are handled without a version check."""
+        if post_list_view.child(index=0, className=ClassName.LINEAR_LAYOUT).exists():
+            base = 0
+        else:
+            base = 1  # gap_binder_group spacer occupies raw index 0
+        return post_list_view.child(index=base + row, className=ClassName.LINEAR_LAYOUT)
+
     def navigateToPost(self, row, col):
         post_list_view = self._get_post_view()
         post_list_view.wait(Timeout.MEDIUM)
-        row_view = post_list_view.child(index=row)
+        row_view = self._get_grid_row(post_list_view, row)
         if not row_view.exists():
             return None, None, None
         post_view = row_view.child(index=col)
         if not post_view.exists():
             return None, None, None
         content_desc = post_view.ui_info()["contentDescription"]
+        if not content_desc:
+            # IG 4xx keeps the grid cell itself silent and moved the
+            # description ("Photo by ... at row X, column Y") onto an inner
+            # image_button nested a couple of containers down. It can't be
+            # reached with child(), so pair it with the cell by bounds.
+            # Keep the outer read as the primary source.
+            try:
+                cell_bounds = post_view.get_bounds()
+            except DeviceFacade.JsonRpcError:
+                cell_bounds = None
+            if cell_bounds is not None:
+                image_buttons = self.device.find(
+                    resourceIdMatches=case_insensitive_re(ResourceID.IMAGE_BUTTON)
+                )
+                for index in range(image_buttons.count_items()):
+                    candidate = self.device.find(
+                        resourceIdMatches=case_insensitive_re(ResourceID.IMAGE_BUTTON),
+                        index=index,
+                    )
+                    try:
+                        candidate_bounds = candidate.get_bounds()
+                    except DeviceFacade.JsonRpcError:
+                        continue
+                    if (
+                        candidate_bounds["left"] >= cell_bounds["left"]
+                        and candidate_bounds["right"] <= cell_bounds["right"]
+                        and candidate_bounds["top"] >= cell_bounds["top"]
+                        and candidate_bounds["bottom"] <= cell_bounds["bottom"]
+                    ):
+                        content_desc = candidate.get_desc()
+                        break
         media_type, obj_count = PostsViewList.detect_media_type(content_desc)
         opened_post_view = OpenedPostView(self.device)
         for attempt in range(2):
@@ -2250,6 +2892,7 @@ class ProfileView(ActionBarView):
                 ResourceID.ACTION_BAR_TEXTVIEW_TITLE,
                 ResourceID.ACTION_BAR_TITLE_AUTO_SIZE,
                 ResourceID.ACTION_BAR_LARGE_TITLE_AUTO_SIZE,
+                ResourceID.ACTION_BAR_TITLE_VIEW,
             ]
         )
         action_bar = self.device.find(
@@ -2488,17 +3131,36 @@ class ProfileView(ActionBarView):
         )
         if not grid_post.exists(Timeout.MEDIUM):
             return 0, 0
-        for i in range(2, 6):
-            lin_layout = grid_post.child(index=i, className=ClassName.LINEAR_LAYOUT)
-            if i == 5 or not lin_layout.exists():
-                last_index = i - 1
-                last_lin_layout = grid_post.child(index=last_index)
-                for n in range(1, 4):
-                    if n == 3 or not last_lin_layout.child(index=n).exists():
-                        if n == 3:
-                            return last_index, 0
-                        else:
-                            return last_index - 1, n
+        # Count rows with the same base-detection used by _get_grid_row so
+        # the gap_binder_group spacer some builds put at raw index 0 is
+        # never mistaken for (nor shifts) a post row.
+        base = (
+            0
+            if grid_post.child(index=0, className=ClassName.LINEAR_LAYOUT).exists()
+            else 1
+        )
+        row_count = 0
+        while row_count < 5:
+            lin_layout = grid_post.child(
+                index=base + row_count, className=ClassName.LINEAR_LAYOUT
+            )
+            if not lin_layout.exists():
+                break
+            row_count += 1
+        last_index = row_count - 1
+        if last_index < 0:
+            return 0, 0
+        last_lin_layout = grid_post.child(
+            index=base + last_index, className=ClassName.LINEAR_LAYOUT
+        )
+        for n in range(0, 4):
+            if n == 3 or not last_lin_layout.child(index=n).exists():
+                if n == 3:
+                    # every row on screen is complete
+                    return row_count, 0
+                else:
+                    # the bottom row is partially filled
+                    return row_count - 1, n
 
     def getProfileInfo(self):
         username = self.getUsername()
@@ -2632,28 +3294,55 @@ class ProfileView(ActionBarView):
                 )
                 continue
 
-            element_to_swipe_over = element_to_swipe_over_obj.get_bounds()["top"]
-            try:
-                bar_container = self.device.find(
-                    resourceIdMatches=ResourceID.ACTION_BAR_CONTAINER
-                ).get_bounds()["bottom"]
+        if not element_to_swipe_over_obj.exists():
+            logger.warning(
+                "profile_tabs_container not found: the profile grid isn't visible "
+                "(a story/media viewer probably stayed open). Skip."
+            )
+            return -1
 
-                logger.info("Scrolled down to see more posts.")
-                self.device.swipe_points(
-                    displayWidth / 2,
-                    element_to_swipe_over,
-                    displayWidth / 2,
-                    bar_container,
-                )
-                return element_to_swipe_over - bar_container
-            except Exception as e:
-                logger.debug(f"Exception: {e}")
-                logger.info("I'm not able to scroll down.")
-                return 0
-        logger.warning(
-            "Maybe a private/empty profile in which check failed or after whatching stories the view moves down :S.. Skip"
+        element_to_swipe_over = element_to_swipe_over_obj.get_bounds()["top"]
+
+        def _get_swipe_anchor():
+            # Newer IG builds removed/renamed action_bar_container on profiles,
+            # so we can't rely on a single resource id. Try the known bar ids
+            # first, then fall back to just below the status bar.
+            for bar_res in (
+                ResourceID.ACTION_BAR_CONTAINER,
+                ResourceID.ACTION_BAR_NEW_TITLE_CONTAINER,
+                ResourceID.ACTION_BAR_TITLE,
+                ResourceID.ACTION_BAR_LARGE_TITLE,
+            ):
+                bar = self.device.find(resourceIdMatches=bar_res)
+                if bar.exists(Timeout.SHORT):
+                    return bar.get_bounds()["bottom"]
+            raise DeviceFacade.JsonRpcError("No action bar view found.")
+
+        try:
+            bar_container = _get_swipe_anchor()
+        except Exception as e:
+            logger.debug(f"Exception: {e}")
+            status_bar_height = self.device.get_info().get("statusBarHeight")
+            displayHeight = self.device.get_info()["displayHeight"]
+            if not status_bar_height:
+                status_bar_height = int(displayHeight * 0.03)
+            bar_container = int(status_bar_height)
+
+        swipe_amount = element_to_swipe_over - bar_container
+        if swipe_amount <= 0:
+            logger.warning(
+                "Maybe a private/empty profile in which check failed or after watching stories the view moves down :S.. Skip"
+            )
+            return -1
+
+        logger.info("Scrolled down to see more posts.")
+        self.device.swipe_points(
+            displayWidth / 2,
+            element_to_swipe_over,
+            displayWidth / 2,
+            bar_container,
         )
-        return -1
+        return swipe_amount
 
     def navigateToPostsTab(self):
         self._navigateToTab(TabBarText.POSTS_CONTENT_DESC)
