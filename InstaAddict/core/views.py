@@ -1953,6 +1953,10 @@ class PostsViewList:
             # content-desc). Filter out the Notes heart reusing the id.
             reels_like = find_reels_like_button(self.device)
             if reels_like.exists(Timeout.SHORT):
+                # Reels heart toggle is async; give IG a moment to update
+                # the selected state before reading, otherwise we may see
+                # "unliked" right after tapping to like.
+                sleep(0.3)
                 is_selected = reels_like.get_selected()
                 logger.debug(f"Reels like_button selected={is_selected}")
                 if is_selected:

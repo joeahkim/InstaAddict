@@ -692,8 +692,26 @@ class DeviceFacade:
                     self.viewV2.scroll.toBeginning(max_swipes=1)
                 else:
                     self.viewV2.scroll.toEnd(max_swipes=1)
+            except DeviceFacade.JsonRpcError:
+                raise
             except Exception as e:
-                raise DeviceFacade.JsonRpcError(e)
+                # uiautomator2's scroll requires the widget tree to expose
+                # android:id/list; newer Instagram lists (e.g. the hashtag
+                # likers sheet) don't, and the call fails with
+                # UiObjectNotFoundError before moving at all. Fall back to a
+                # plain full-screen swipe so the flow keeps advancing.
+                logger.debug(
+                    f"Selector scroll failed ({e.__class__.__name__}), "
+                    "falling back to a full-screen swipe."
+                )
+                try:
+                    self.deviceV2.swipe_ext(
+                        "up" if direction == Direction.UP else "down",
+                        scale=0.5,
+                    )
+                    DeviceFacade.sleep_mode(SleepTime.TINY)
+                except Exception as swipe_error:
+                    raise DeviceFacade.JsonRpcError(swipe_error)
 
         def fling(self, direction):
             try:
