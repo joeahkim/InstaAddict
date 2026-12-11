@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 def check_if_english(device):
     """check if app is in English"""
-    logger.debug("Checking if app is in English..")
+    logger.debug("Checking if the app is in English.")
     post, follower, following = ProfileView(device)._getSomeText()
     if None in {post, follower, following}:
         logger.warning(
@@ -94,9 +94,7 @@ def nav_to_hashtag_or_place(device, target, current_job):
         FistImageInView.click()
         return True
     else:
-        logger.info(
-            f"There is any result for {target} (not exists or doesn't load). Skip."
-        )
+        logger.info(f"No results for {target} (it doesn't exist or won't load). Skip.")
         return False
 
 

@@ -17,7 +17,7 @@ def cmd_init(args):
                 )
             if not path.exists(f"./accounts/{username}"):
                 print(
-                    f"Creating 'accounts/{username}' folder with a config starting point inside. You have to edit these files according with https://docs.gramaddict.org/#/configuration"
+                    f"Creating 'accounts/{username}' folder with a starter config inside. Edit these files following https://docs.gramaddict.org/#/configuration"
                 )
                 download_from_github(
                     "https://github.com/joeahkim/InstaAddict/tree/master/config-examples",
@@ -25,7 +25,7 @@ def cmd_init(args):
                     flatten=True,
                 )
             else:
-                print(f"'accounts/{username}' folder already exists, skip.")
+                print(f"'accounts/{username}' folder already exists, skipping it.")
                 continue
             with open(f"./accounts/{username}/config.yml", "r+", encoding="utf-8") as f:
                 config = f.read()
@@ -33,7 +33,7 @@ def cmd_init(args):
                 config_fixed = config.replace("myusername", username)
                 f.write(config_fixed)
     else:
-        print("You have to provide at last one account name..")
+        print("You need to provide at least one account name.")
 
 
 def cmd_run(args):
@@ -73,7 +73,7 @@ def cmd_dump(args):
     print(
         Fore.GREEN
         + Style.BRIGHT
-        + "\nCurrent screen dump generated successfully! Please, send me this file:"
+        + "\nCurrent screen dump generated successfully! Please send me this file:"
     )
     print(Fore.BLUE + Style.BRIGHT + f"{os.getcwd()}\\screen_{archive_name}.zip")
 
@@ -87,7 +87,7 @@ _commands = [
             dict(
                 args=["account_name"],
                 nargs="+",
-                help="instagram account name to initialize",
+                help="Instagram account name to initialize",
             ),
         ],
     ),
@@ -108,12 +108,12 @@ _commands = [
                 args=["--device"],
                 nargs=None,
                 default=None,
-                help="provide the device name if more then one connected",
+                help="device name to use when more than one device is connected",
             ),
             dict(
                 args=["--no-kill"],
                 action="store_true",
-                help="don't kill the uia2 demon",
+                help="don't kill the uia2 daemon",
             ),
         ],
     ),

@@ -20,7 +20,7 @@ class CoreArguments(Plugin):
             {
                 "arg": "--username",
                 "nargs": None,
-                "help": "username of the instagram account being used",
+                "help": "username of the Instagram account being used",
                 "metavar": "justinbieber",
                 "default": None,
             },
@@ -111,14 +111,14 @@ class CoreArguments(Plugin):
             {
                 "arg": "--watch-video-time",
                 "nargs": None,
-                "help": "amount of time (seconds) you want to watch a video before interact with it, set to 0 to disable this feature. It can be a number (e.g. 20) or a range (e.g. 20-40)",
+                "help": "amount of time (seconds) you want to watch a video before interacting with it, set to 0 to disable this feature. It can be a number (e.g. 20) or a range (e.g. 20-40)",
                 "metavar": "15-30",
                 "default": "15-30",
             },
             {
                 "arg": "--watch-photo-time",
                 "nargs": None,
-                "help": "amount of time (seconds) you want to watch a photo before interact with it, set to 0 to disable this feature. It can be a number (e.g. 20) or a range (e.g. 20-40)",
+                "help": "amount of time (seconds) you want to watch a photo before interacting with it, set to 0 to disable this feature. It can be a number (e.g. 20) or a range (e.g. 20-40)",
                 "metavar": "3-4",
                 "default": "3-4",
             },
@@ -167,7 +167,7 @@ class CoreArguments(Plugin):
             {
                 "arg": "--skipped-list-limit",
                 "nargs": None,
-                "help": "limit how many scrolls tried, with already interacted users, until we move to next source. Does not apply for unfollows",
+                "help": "how many times to scroll through already-interacted users before moving to the next source. Does not apply for unfollows",
                 "metavar": "10-15",
                 "default": "10-15",
             },
@@ -225,7 +225,7 @@ class CoreArguments(Plugin):
             {
                 "arg": "--interact",
                 "nargs": "+",
-                "help": "list of @usernames or #hashtags with whose followers you want to interact",
+                "help": "list of @usernames or #hashtags whose followers you want to interact with",
                 "metavar": ("@username1", "@username2"),
                 "default": None,
             },
@@ -244,14 +244,14 @@ class CoreArguments(Plugin):
             {
                 "arg": "--scrape-to-file",
                 "nargs": None,
-                "help": "generate a file in main directory with given name with target users",
+                "help": "generate a file with target users in the main directory, using the given name",
                 "metavar": ("filename"),
                 "default": None,
             },
             {
                 "arg": "--total-scraped-limit",
                 "nargs": None,
-                "help": "limit on total scrape per session, 50 by default",
+                "help": "limit on total scraped users per session, 50 by default",
                 "metavar": "5-10",
                 "default": "50",
             },
@@ -272,7 +272,7 @@ class CoreArguments(Plugin):
             {
                 "arg": "--pm-percentage",
                 "nargs": None,
-                "help": "private message given percentage of interacted users, 0 by default",
+                "help": "send private messages to the given percentage of interacted users, 0 by default",
                 "metavar": "40-60",
                 "default": "0",
             },
@@ -343,7 +343,7 @@ class CoreArguments(Plugin):
             },
             {
                 "arg": "--disable-filters",
-                "help": "disable the using of filters without have to remove/rename the json file",
+                "help": "disable the filters without having to remove or rename the JSON file",
                 "action": "store_true",
             },
             {
@@ -402,7 +402,7 @@ class CoreArguments(Plugin):
             },
             {
                 "arg": "--move-folders-in-accounts",
-                "help": "allow the script to move all the sibling folders of run.py in accounts folder",
+                "help": "allow the script to move run.py's sibling folders into the accounts folder",
                 "action": "store_true",
             },
             {

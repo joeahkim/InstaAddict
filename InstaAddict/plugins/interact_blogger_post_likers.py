@@ -21,18 +21,16 @@ seed()
 
 
 class InteractBloggerPostLikers(Plugin):
-    """Handles the functionality of interacting with a blogger post likers"""
+    """Handles interacting with a blogger's post likers"""
 
     def __init__(self):
         super().__init__()
-        self.description = (
-            "Handles the functionality of interacting with a blogger post likers"
-        )
+        self.description = "Handles interacting with a blogger's post likers"
         self.arguments = [
             {
                 "arg": "--blogger-post-likers",
                 "nargs": "+",
-                "help": "interact with likers of post for a specified blogger",
+                "help": "interact with the likers of a specified blogger's posts",
                 "metavar": ("blogger1", "blogger2"),
                 "default": None,
                 "operation": True,
@@ -40,7 +38,7 @@ class InteractBloggerPostLikers(Plugin):
             {
                 "arg": "--blogger-post-limits",
                 "nargs": None,
-                "help": "limit the posts you're looking for likers",
+                "help": "limit the posts to look for likers in",
                 "metavar": "2",
                 "default": 0,
             },

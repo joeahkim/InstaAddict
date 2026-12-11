@@ -23,7 +23,7 @@ class RemoveFollowersFromList(Plugin):
         self.arguments = [
             {
                 "arg": "--remove-followers-from-file",
-                "help": "full path of plaintext file contains followers to be removed",
+                "help": "full path of the plaintext file containing followers to remove",
                 "nargs": "+",
                 "default": None,
                 "metavar": ("remove1.txt", "remove2.txt"),
@@ -31,7 +31,7 @@ class RemoveFollowersFromList(Plugin):
             },
             {
                 "arg": "--delete-removed-followers",
-                "help": "delete the followers removed from the txt",
+                "help": "delete the removed followers from the txt file",
                 "action": "store_true",
             },
         ]
@@ -79,7 +79,7 @@ class RemoveFollowersFromList(Plugin):
         except IndexError:
             amount_of_users = 10
             logger.warning(
-                f"You didn't passed how many users should be processed from the list! Default is {amount_of_users} users."
+                f"You didn't specify how many users to process from the list. Default is {amount_of_users} users."
             )
         if path.isfile(filename):
             with open(filename, "r", encoding="utf-8") as f:

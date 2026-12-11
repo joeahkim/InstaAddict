@@ -15,17 +15,17 @@ logger = logging.getLogger(__name__)
 
 
 class LikeFromURLs(Plugin):
-    """Likes a post from url. The urls are read from a plaintext file"""
+    """Like posts from URLs. The URLs are read from a plaintext file"""
 
     def __init__(self):
         super().__init__()
         self.description = (
-            "Likes a post from url. The urls are read from a plaintext file"
+            "Like posts from URLs. The URLs are read from a plaintext file"
         )
         self.arguments = [
             {
                 "arg": "--posts-from-file",
-                "help": "full path of plaintext file contains urls to likes",
+                "help": "full path of the plaintext file containing URLs to like",
                 "nargs": "+",
                 "default": None,
                 "metavar": ("postlist1.txt", "postlist2.txt"),
@@ -119,13 +119,13 @@ class LikeFromURLs(Plugin):
                             )
                             if like_succeed:
                                 register_like(self.device, self.session_state)
-                                logger.info(f"Like for: {url}, status: {like_succeed}")
+                                logger.info(f"Like result for {url}: {like_succeed}")
                                 storage.add_interacted_user(
                                     username, self.session_state.id, liked=1
                                 )
                             else:
                                 logger.info("Not able to like this post!")
-                    logger.info("Going back..")
+                    logger.info("Going back.")
                     self.device.back()
                 remaining = f.readlines()
 
