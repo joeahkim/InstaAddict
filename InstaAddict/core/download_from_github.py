@@ -60,7 +60,7 @@ def create_url(url):
     branch = re_branch.search(url)
     if re.match(repo_only_url, url) and branch is None:
         print_text(
-            "✘ The given url is a complete repository. Use 'git clone' to download the repository",
+            "✘ The given URL is a whole repository. Use 'git clone' to download it.",
             "red",
             in_place=True,
         )
@@ -78,9 +78,7 @@ def create_url(url):
         )
         return api_url, download_dirs.split("/")[-1]
     else:
-        print_text(
-            "✘ Couldn't find the repo, Pls check the URL!!!", "red", in_place=True
-        )
+        print_text("✘ Couldn't find the repo. Check the URL.", "red", in_place=True)
         sys.exit()
 
 
@@ -123,7 +121,7 @@ def download_from_github(
         sys.exit()
     except urllib.error.HTTPError as e:
         if e.code == 403:  # Api response 403 error
-            print_text("API Rate limit exceeded!!!", "red", in_place=True)
+            print_text("API rate limit exceeded.", "red", in_place=True)
             # download_from_github(repo_url, proxies, dir_out, flatten, exts=exts, file_count=file_count)
         else:
             print_text(e, "red", in_place=True)
@@ -187,7 +185,7 @@ def download_from_github(
                 sys.exit()
             except urllib.error.HTTPError as e:
                 if e.code == 403:
-                    print_text("API Rate limit exceeded!!!", "red", in_place=True)
+                    print_text("API rate limit exceeded.", "red", in_place=True)
                     # download_from_github(data["html_url"], proxies, dir_out, flatten, exts=exts, file_count=file_count)
                 else:
                     print_text(e, "red", in_place=True)
@@ -242,7 +240,7 @@ def download_from_github(
                     sys.exit()
                 except urllib.error.HTTPError as e:
                     if e.code == 403:
-                        print_text("API Rate limit exceeded!!!", "red", in_place=True)
+                        print_text("API rate limit exceeded.", "red", in_place=True)
                         # download_from_github(file["html_url"], proxies, dir_out, flatten, exts=exts, file_count=file_count)
                     else:
                         print_text(e, "red", in_place=True)

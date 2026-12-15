@@ -21,18 +21,16 @@ seed()
 
 
 class InteractHashtagPosts(Plugin):
-    """Handles the functionality of interacting with a hashtags post owners"""
+    """Handles interacting with a hashtag's post owners"""
 
     def __init__(self):
         super().__init__()
-        self.description = (
-            "Handles the functionality of interacting with a hashtags post owners"
-        )
+        self.description = "Handles interacting with a hashtag's post owners"
         self.arguments = [
             {
                 "arg": "--hashtag-posts-recent",
                 "nargs": "+",
-                "help": "interact to hashtag post owners in recent tab",
+                "help": "interact with hashtag post owners in the recent tab",
                 "metavar": ("hashtag1", "hashtag2"),
                 "default": None,
                 "operation": True,
@@ -40,7 +38,7 @@ class InteractHashtagPosts(Plugin):
             {
                 "arg": "--hashtag-posts-top",
                 "nargs": "+",
-                "help": "interact to hashtag post owners in top tab",
+                "help": "interact with hashtag post owners in the top tab",
                 "metavar": ("hashtag1", "hashtag2"),
                 "default": None,
                 "operation": True,

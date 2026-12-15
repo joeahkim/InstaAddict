@@ -23,18 +23,16 @@ seed()
 
 
 class InteractBloggerFollowers_Following(Plugin):
-    """Handles the functionality of interacting with a bloggers followers/following"""
+    """Handles interacting with a blogger's followers/following"""
 
     def __init__(self):
         super().__init__()
-        self.description = (
-            "Handles the functionality of interacting with a bloggers followers"
-        )
+        self.description = "Handles interacting with a blogger's followers"
         self.arguments = [
             {
                 "arg": "--blogger-followers",
                 "nargs": "+",
-                "help": "list of usernames with whose followers you want to interact",
+                "help": "list of usernames whose followers you want to interact with",
                 "metavar": ("username1", "username2"),
                 "default": None,
                 "operation": True,
@@ -42,7 +40,7 @@ class InteractBloggerFollowers_Following(Plugin):
             {
                 "arg": "--blogger-following",
                 "nargs": "+",
-                "help": "list of usernames with whose following you want to interact",
+                "help": "list of usernames whose following you want to interact with",
                 "metavar": ("username1", "username2"),
                 "default": None,
                 "operation": True,

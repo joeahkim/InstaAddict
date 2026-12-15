@@ -200,15 +200,15 @@ def weekly_average(daily_aggregated_data, today) -> dict:
 
 
 class TelegramReports(Plugin):
-    """Generate reports at the end of the session and send them using telegram"""
+    """Generate reports at the end of the session and send them using Telegram"""
 
     def __init__(self):
         super().__init__()
-        self.description = "Generate reports at the end of the session and send them using telegram. You have to configure 'telegram.yml' in your account folder"
+        self.description = "Generate reports at the end of the session and send them using Telegram. You have to configure 'telegram.yml' in your account folder"
         self.arguments = [
             {
                 "arg": "--telegram-reports",
-                "help": "at the end of every session send a report to your telegram account",
+                "help": "at the end of every session send a report to your Telegram account",
                 "action": "store_true",
                 "operation": True,
             }

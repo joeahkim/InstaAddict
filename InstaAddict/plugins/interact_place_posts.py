@@ -20,18 +20,16 @@ seed()
 
 
 class InteractPlacePosts(Plugin):
-    """Handles the functionality of interacting with a places post owners"""
+    """Handles interacting with a place's post owners"""
 
     def __init__(self):
         super().__init__()
-        self.description = (
-            "Handles the functionality of interacting with a places post owners"
-        )
+        self.description = "Handles interacting with a place's post owners"
         self.arguments = [
             {
                 "arg": "--place-posts-recent",
                 "nargs": "+",
-                "help": "interact to place post owners in recent tab",
+                "help": "interact with place post owners in the recent tab",
                 "metavar": ("place1", "place2"),
                 "default": None,
                 "operation": True,
@@ -39,7 +37,7 @@ class InteractPlacePosts(Plugin):
             {
                 "arg": "--place-posts-top",
                 "nargs": "+",
-                "help": "interact to place post owners in top tab",
+                "help": "interact with place post owners in the top tab",
                 "metavar": ("place1", "place2"),
                 "default": None,
                 "operation": True,

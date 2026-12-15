@@ -40,7 +40,7 @@ class ActionUnfollowFollowers(Plugin):
             {
                 "arg": "--unfollow",
                 "nargs": None,
-                "help": "unfollow at most given number of users. Only users followed by this script will be unfollowed. The order is from oldest to newest followings. It can be a number (e.g. 10) or a range (e.g. 10-20)",
+                "help": "unfollow at most the given number of users. Only users followed by this script will be unfollowed. The order is from oldest to newest followings. It can be a number (e.g. 10) or a range (e.g. 10-20)",
                 "metavar": "10-20",
                 "default": None,
                 "operation": True,
@@ -48,7 +48,7 @@ class ActionUnfollowFollowers(Plugin):
             {
                 "arg": "--unfollow-non-followers",
                 "nargs": None,
-                "help": "unfollow at most given number of users, that don't follow you back. Only users followed by this script will be unfollowed. The order is from oldest to newest followings. It can be a number (e.g. 10) or a range (e.g. 10-20)",
+                "help": "unfollow at most the given number of users that don't follow you back. Only users followed by this script will be unfollowed. The order is from oldest to newest followings. It can be a number (e.g. 10) or a range (e.g. 10-20)",
                 "metavar": "10-20",
                 "default": None,
                 "operation": True,
@@ -56,7 +56,7 @@ class ActionUnfollowFollowers(Plugin):
             {
                 "arg": "--unfollow-any-non-followers",
                 "nargs": None,
-                "help": "unfollow at most given number of users, that don't follow you back. The order is from oldest to newest followings. It can be a number (e.g. 10) or a range (e.g. 10-20)",
+                "help": "unfollow at most the given number of users that don't follow you back. The order is from oldest to newest followings. It can be a number (e.g. 10) or a range (e.g. 10-20)",
                 "metavar": "10-20",
                 "default": None,
                 "operation": True,
@@ -64,7 +64,7 @@ class ActionUnfollowFollowers(Plugin):
             {
                 "arg": "--unfollow-any-followers",
                 "nargs": None,
-                "help": "unfollow at most given number of users, that follow you back. The order is from oldest to newest followings. It can be a number (e.g. 10) or a range (e.g. 10-20)",
+                "help": "unfollow at most the given number of users that follow you back. The order is from oldest to newest followings. It can be a number (e.g. 10) or a range (e.g. 10-20)",
                 "metavar": "10-20",
                 "default": None,
                 "operation": True,
@@ -72,7 +72,7 @@ class ActionUnfollowFollowers(Plugin):
             {
                 "arg": "--unfollow-any",
                 "nargs": None,
-                "help": "unfollow at most given number of users. The order is from oldest to newest followings. It can be a number (e.g. 10) or a range (e.g. 10-20)",
+                "help": "unfollow at most the given number of users. The order is from oldest to newest followings. It can be a number (e.g. 10) or a range (e.g. 10-20)",
                 "metavar": "10-20",
                 "default": None,
                 "operation": True,
@@ -80,7 +80,7 @@ class ActionUnfollowFollowers(Plugin):
             {
                 "arg": "--min-following",
                 "nargs": None,
-                "help": "minimum amount of followings, after reaching this amount unfollow stops",
+                "help": "minimum number of accounts to keep following; unfollowing stops once this is reached",
                 "metavar": "100",
                 "default": 0,
             },
@@ -127,7 +127,7 @@ class ActionUnfollowFollowers(Plugin):
         )
         if count < 1:
             logger.warning(
-                f"Now you're following {self.session_state.my_following_count} accounts, {'less then' if count <0 else 'equal to'} min following allowed (you set min-following: {self.args.min_following}). No further unfollows are required. Finish."
+                f"Now you're following {self.session_state.my_following_count} accounts, {'less than' if count <0 else 'equal to'} min following allowed (you set min-following: {self.args.min_following}). No further unfollows are required. Finish."
             )
             return
         elif self.session_state.my_following_count < count_arg:
@@ -136,7 +136,7 @@ class ActionUnfollowFollowers(Plugin):
             )
         elif count < count_arg:
             logger.warning(
-                f"You can't unfollow {count_arg} accounts, because you set min-following to {self.args.min_following} and you have {self.session_state.my_following_count} followers. For that reason only {count} unfollows can be performed."
+                f"You can't unfollow {count_arg} accounts, because you set min-following to {self.args.min_following} and you are following {self.session_state.my_following_count} accounts. For that reason only {count} unfollows can be performed."
             )
 
         if self.unfollow_type == "unfollow":
@@ -345,7 +345,7 @@ class ActionUnfollowFollowers(Plugin):
                             get_value(self.args.unfollow_delay, None, 0),
                         ):
                             logger.info(
-                                f"@{username} has been followed less then {self.args.unfollow_delay} days ago. Skip."
+                                f"@{username} has been followed less than {self.args.unfollow_delay} days ago. Skip."
                             )
                             continue
                         elif following_status == FollowingStatus.UNFOLLOWED:
@@ -470,7 +470,7 @@ class ActionUnfollowFollowers(Plugin):
                     device.back()
                     return False
                 else:
-                    logger.info(f"@{username} is following you, unfollow. 😈")
+                    logger.info(f"@{username} follows you, so they get unfollowed. 😈")
             unfollow_button = device.find(
                 classNameMatches=ClassName.BUTTON_OR_TEXTVIEW_REGEX,
                 clickable=True,

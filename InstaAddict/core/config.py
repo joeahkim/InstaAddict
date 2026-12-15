@@ -66,7 +66,7 @@ class Config:
                 exit(2)
             except FileNotFoundError:
                 logger.error(
-                    f"I can't see the file '{file_name}'! Double check the spelling or if you're calling the bot from the right folder. (You're there: '{os.getcwd()}')"
+                    f"I can't find the file '{file_name}'! Check the spelling, or run the bot from the right folder. (Current folder: '{os.getcwd()}')"
                 )
                 exit(2)
 
@@ -134,7 +134,7 @@ class Config:
                             self.actions[arg["arg"][2:]] = plugin
                     except Exception as e:
                         logger.error(
-                            f"Error while importing arguments of plugin {plugin.__class__.__name__}. Error: Missing key from arguments dictionary - {e}"
+                            f"Failed to load arguments for plugin {plugin.__class__.__name__}: missing key in the arguments dictionary - {e}"
                         )
 
     def parse_args(self):
@@ -214,6 +214,6 @@ def get_time_last_save(file_path) -> str:
         absolute_file_path = os.path.abspath(file_path)
         timestamp = os.path.getmtime(absolute_file_path)
         last_save = datetime.fromtimestamp(timestamp).strftime("%Y-%m-%d %H:%M:%S")
-        return f"{file_path} has been saved last time at {last_save}"
+        return f"{file_path} was last saved at {last_save}"
     except FileNotFoundError:
-        return f"File {file_path} not found"
+        return f"File {file_path} was not found."

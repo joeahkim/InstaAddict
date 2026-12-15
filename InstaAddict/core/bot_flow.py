@@ -69,7 +69,7 @@ def start_bot(**kwargs):
     if not kwargs:
         if "--config" not in configs.args:
             logger.info(
-                "It's strongly recommend to use a config.yml file. Follow these links for more details: https://docs.gramaddict.org/#/configuration and https://github.com/joeahkim/Insta-Addict/tree/develop/config-examples",
+                "Using a config.yml file is strongly recommended. Follow these links for more details: https://docs.gramaddict.org/#/configuration and https://github.com/joeahkim/Insta-Addict/tree/develop/config-examples",
                 extra={"color": f"{Fore.GREEN}{Style.BRIGHT}"},
             )
             sleep(3)
@@ -163,7 +163,7 @@ def start_bot(**kwargs):
                     __tested_ig_version__.split(".")
                 ):
                     logger.warning(
-                        f"You have a newer version of IG then the one tested! (Tested version: {__tested_ig_version__}).",
+                        f"Your Instagram version is newer than the tested one! (Tested version: {__tested_ig_version__}).",
                         extra={"color": f"{Style.BRIGHT}"},
                     )
                     logger.warning(
@@ -218,7 +218,7 @@ def start_bot(**kwargs):
             or session_state.my_following_count is None
         ):
             logger.critical(
-                "Could not get one of the following from your profile: username, # of posts, # of followers, # of followings. This is typically due to a soft-ban. Review the crash screenshot to see if this is the case."
+                "Could not get one of the following from your profile: username, # of posts, # of followers, # of following. This is typically due to a soft-ban. Review the crash screenshot to see if this is the case."
             )
             logger.critical(
                 f"Username: {session_state.my_username}, Posts: {session_state.my_posts_count}, Followers: {session_state.my_followers_count}, Following: {session_state.my_following_count}"
@@ -233,7 +233,7 @@ def start_bot(**kwargs):
                 logger.error(
                     f"Failed to update log file name. Will continue anyway. {e}"
                 )
-        report_string = f"Hello, @{session_state.my_username}! You have {session_state.my_followers_count} followers and {session_state.my_following_count} followings so far."
+        report_string = f"Hello, @{session_state.my_username}! You have {session_state.my_followers_count} followers and {session_state.my_following_count} and are following {session_state.my_following_count} accounts so far."
         logger.info(report_string, extra={"color": f"{Style.BRIGHT}{Fore.GREEN}"})
         if configs.args.repeat:
             logger.info(
@@ -257,7 +257,7 @@ def start_bot(**kwargs):
         print_limits = True
         unfollow_jobs = [x for x in jobs_list if "unfollow" in x]
         logger.info(
-            f"There is/are {len(jobs_list)-len(unfollow_jobs)} active-job(s) and {len(unfollow_jobs)} unfollow-job(s) scheduled for this session."
+            f"{len(jobs_list)-len(unfollow_jobs)} active job(s) and {len(unfollow_jobs)} unfollow job(s) are scheduled for this session."
         )
         storage = Storage(session_state.my_username)
         filters = Filter(storage)
@@ -283,7 +283,7 @@ def start_bot(**kwargs):
             )
             if actions_limit_reached:
                 logger.info(
-                    "At last one of these limits has been reached: interactions/successful or scraped. Ending session.",
+                    "At least one of these limits has been reached: interactions, successful interactions, or scraped users. Ending session.",
                     extra={"color": f"{Fore.CYAN}"},
                 )
                 break
@@ -342,7 +342,7 @@ def start_bot(**kwargs):
                         continue
                     else:
                         logger.info(
-                            "No other jobs can be done cause of limit reached. Ending session.",
+                            "A limit was reached, so no other jobs can run. Ending session.",
                             extra={"color": f"{Fore.CYAN}"},
                         )
                         break
@@ -353,7 +353,7 @@ def start_bot(**kwargs):
                 )
                 if configs.args.scrape_to_file is not None:
                     logger.warning(
-                        "You're in scraping mode! That means you're only collection data without interacting!"
+                        "You're in scraping mode! That means you're only collecting data without interacting!"
                     )
                 configs.actions[plugin].run(
                     device, configs, storage, sessions, filters, plugin
@@ -366,7 +366,7 @@ def start_bot(**kwargs):
 
         # print reports
         if telegram_reports_at_end:
-            logger.info("Going back to your profile..")
+            logger.info("Going back to your profile.")
             profile_view.click_on_avatar()
             if profile_view.getFollowingCount() is None:
                 profile_view.click_on_avatar()
@@ -387,7 +387,7 @@ def start_bot(**kwargs):
         close_instagram(device)
         if configs.args.screen_sleep:
             device.screen_off()
-            logger.info("Screen turned off for sleeping time.")
+            logger.info("Screen turned off for the sleep period.")
 
         if configs.args.kill_atx_agent:
             kill_atx_agent(device)

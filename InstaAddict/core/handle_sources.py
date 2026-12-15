@@ -108,7 +108,7 @@ def handle_blogger(
         return
     can_interact = False
     if storage.is_user_in_blacklist(blogger):
-        logger.info(f"@{blogger} is in blacklist. Skip.")
+        logger.info(f"@{blogger} is on the blacklist. Skip.")
     else:
         interacted, interacted_when = storage.check_user_was_interacted(blogger)
         if interacted:
@@ -162,7 +162,7 @@ def handle_blogger_from_file(
     except IndexError:
         amount_of_users = 10
         logger.warning(
-            f"You didn't passed how many users should be processed from the list! Default is {amount_of_users} users."
+            f"You didn't specify how many users to process from the list. Default is {amount_of_users} users."
         )
     if path.isfile(filename):
         with open(filename, "r", encoding="utf-8") as f:
@@ -205,7 +205,7 @@ def handle_blogger_from_file(
                         break
                 else:
                     if storage.is_user_in_blacklist(username):
-                        logger.info(f"@{username} is in blacklist. Skip.")
+                        logger.info(f"@{username} is on the blacklist. Skip.")
                     else:
                         (
                             interacted,
@@ -250,7 +250,7 @@ def handle_blogger_from_file(
                     processed_users += 1
                     if processed_users == amount_of_users:
                         logger.info(
-                            f"{processed_users} users have been interracted, going to the next job."
+                            f"{processed_users} users interacted with. Moving on to the next job."
                         )
                         return
         finally:
@@ -266,7 +266,7 @@ def handle_blogger_from_file(
                     f.writelines(usernames[line:])
     else:
         logger.warning(
-            f"File {filename} not found. You have to specify the right relative path from this point: {os.getcwd()}"
+            f"File {filename} not found. Paths are relative to: {os.getcwd()}"
         )
         return
 
@@ -332,7 +332,7 @@ def handle_likers(
                 logger.warning("Feed is not advancing, saving stuck_post.xml.")
                 device.dump_hierarchy("stuck_post.xml")
                 logger.info(
-                    f"Scrolled through {nr_same_posts_max} posts with same description and author. Finish.",
+                    f"Scrolled through {nr_same_posts_max} posts with the same description and author. Finishing.",
                     extra={"color": f"{Fore.CYAN}"},
                 )
                 break
@@ -374,7 +374,7 @@ def handle_likers(
                         # profile, rows grabbed before are gone: treat them as
                         # end of screen instead of crashing.
                         logger.info(
-                            "Item no longer visible: reached end of the screen.",
+                            "Item no longer visible: reached the end of the screen.",
                             extra={"color": f"{Fore.GREEN}"},
                         )
                         break
@@ -384,7 +384,7 @@ def handle_likers(
                     username_view = OpenedPostView(device)._getUserName(item)
                     if not username_view.exists(Timeout.MEDIUM):
                         logger.info(
-                            "Next item not found: probably reached end of the screen.",
+                            "Next item not found: probably reached the end of the screen.",
                             extra={"color": f"{Fore.GREEN}"},
                         )
                         break
@@ -394,7 +394,7 @@ def handle_likers(
                     posts_end_detector.notify_username_iterated(username)
                     can_interact = False
                     if storage.is_user_in_blacklist(username):
-                        logger.info(f"@{username} is in blacklist. Skip.")
+                        logger.info(f"@{username} is on the blacklist. Skip.")
                     else:
                         (
                             interacted,
@@ -439,7 +439,7 @@ def handle_likers(
 
             except IndexError:
                 logger.info(
-                    "Cannot get next item: probably reached end of the screen.",
+                    "Cannot get next item: probably reached the end of the screen.",
                     extra={"color": f"{Fore.GREEN}"},
                 )
                 break
@@ -550,7 +550,7 @@ def handle_posts(
         if not (is_ad or is_hashtag):
             if already_liked_count == already_liked_count_limit:
                 logger.info(
-                    f"Limit of {already_liked_count_limit} already liked posts limit reached, finish."
+                    f"Reached the limit of {already_liked_count_limit} already-liked posts. Finishing."
                 )
                 break
             if is_same_post:
@@ -560,7 +560,7 @@ def handle_posts(
                 )
                 if nr_same_post == nr_same_posts_max:
                     logger.info(
-                        f"Scrolled through {nr_same_posts_max} posts with same description and author. Finish."
+                        f"Scrolled through {nr_same_posts_max} posts with the same description and author. Finishing."
                     )
                     break
             else:
@@ -573,7 +573,7 @@ def handle_posts(
             elif random_choice(interact_percentage):
                 can_interact = False
                 if storage.is_user_in_blacklist(username):
-                    logger.info(f"@{username} is in blacklist. Skip.")
+                    logger.info(f"@{username} is on the blacklist. Skip.")
                 else:
                     likes_in_range = profile_filter.is_num_likers_in_range(
                         number_of_likers
@@ -603,7 +603,7 @@ def handle_posts(
 
                 if nr_consecutive_already_interacted == skipped_posts_limit:
                     logger.info(
-                        f"Reached the limit of already interacted {skipped_posts_limit}. Going to the next source/job!"
+                        f"Reached the limit of {skipped_posts_limit} already-interacted posts. Going to the next source/job!"
                     )
                     break
                 if can_interact and (likes_in_range or not has_likers):
@@ -673,10 +673,10 @@ def handle_posts(
                             device.back()
             else:
                 logger.info(
-                    f"Skipped because your interact % is {interact_percentage}/100 and {username}'s post was unlucky!"
+                    f"Skipped. Your interact chance is {interact_percentage}/100 and this post didn't make the cut."
                 )
         if likes_failed == 10:
-            logger.warning("You failed to do 10 likes! Soft-ban?!")
+            logger.warning("Failed to like 10 posts! Soft-ban?!")
             return
         logger.debug("Advancing to next post.")
         post_view_list.swipe_to_fit_posts(SwipeTo.HALF_PHOTO)
@@ -804,7 +804,7 @@ def iterate_over_followers(
                     cur_row_height = item.get_height()
                 except DeviceFacade.JsonRpcError:
                     logger.info(
-                        "Item no longer visible: reached end of the screen.",
+                        "Item no longer visible: reached the end of the screen.",
                         extra={"color": f"{Fore.GREEN}"},
                     )
                     break
@@ -814,7 +814,7 @@ def iterate_over_followers(
                 user_name_view = user_info_view.child(index=0).child()
                 if not user_name_view.exists():
                     logger.info(
-                        "Next item not found: probably reached end of the screen.",
+                        "Next item not found: probably reached the end of the screen.",
                         extra={"color": f"{Fore.GREEN}"},
                     )
                     break
@@ -825,7 +825,7 @@ def iterate_over_followers(
 
                 can_interact = False
                 if storage.is_user_in_blacklist(username):
-                    logger.info(f"@{username} is in blacklist. Skip.")
+                    logger.info(f"@{username} is on the blacklist. Skip.")
                 else:
                     interacted, interacted_when = storage.check_user_was_interacted(
                         username
@@ -870,7 +870,7 @@ def iterate_over_followers(
 
         except IndexError:
             logger.info(
-                "Cannot get next item: probably reached end of the screen.",
+                "Cannot get next item: probably reached the end of the screen.",
                 extra={"color": f"{Fore.GREEN}"},
             )
 
@@ -941,7 +941,9 @@ def iterate_over_followers(
                     random_sleep()
                     """It exist but can disappear without pressing on it"""
                     if retry_button.exists():
-                        logger.info('Press "Load" button and wait few seconds.')
+                        logger.info(
+                            'Pressing the "Load" button and waiting a few seconds.'
+                        )
                         retry_button.click_retry()
                         random_sleep(5, 10, modulable=False)
                         pressed_retry = True

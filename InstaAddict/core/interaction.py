@@ -166,7 +166,7 @@ def interact_with_user(
     if scraping_file is not None:
         append_to_file(scraping_file, username)
         logger.info(
-            f"Added @{username} at {scraping_file}",
+            f"Added @{username} to {scraping_file}",
             extra={"color": f"{Style.BRIGHT}{Fore.GREEN}"},
         )
         scraped = True
@@ -199,7 +199,7 @@ def interact_with_user(
             swipe_amount = ProfileView(device).swipe_to_fit_posts()
         else:
             logger.debug(
-                f"We don't need to scroll, there is/are only {profile_data.posts_count} post(s)."
+                f"No need to scroll, there are only {profile_data.posts_count} post(s)."
             )
         if swipe_amount == -1:
             return (
@@ -242,7 +242,7 @@ def interact_with_user(
         if len(photos_indices) == profile_data.posts_count and len(photos_indices) > 1:
             del photos_indices[-1]
             logger.debug(
-                "This is a temporary fix, for avoid bot to crash we have removed the last picture form the list."
+                "This is a temporary fix. To keep the bot from crashing, the last picture was removed from the list."
             )
 
         logger.info(
@@ -322,7 +322,7 @@ def interact_with_user(
                     register_like(device, session_state)
                     number_of_liked += 1
                 else:
-                    logger.warning("Fail to like post. Let's continue...")
+                    logger.warning("Failed to like the post. Continuing...")
                 if comment_percentage != 0 and can_comment(
                     media_type, profile_filter, current_mode
                 ):
@@ -339,7 +339,7 @@ def interact_with_user(
                             number_of_commented += 1
                     else:
                         logger.info(
-                            f"You've already did {max_comments_pro_user} {'comment' if max_comments_pro_user<=1 else 'comments'} for this user!"
+                            f"You've already left {max_comments_pro_user} {'comment' if max_comments_pro_user<=1 else 'comments'} for this user!"
                         )
             else:
                 logger.warning("Can't find the post element!")
@@ -422,7 +422,7 @@ def can_comment(media_type: MediaType, profile_filter, current_mode) -> bool:
         elif media_type == MediaType.CAROUSEL and can_comment_carousels:
             return True
     logger.warning(
-        f"Can't comment this {media_type} because filters are: can_comment_photos = {can_comment_photos}, can_comment_videos = {can_comment_videos}, can_comment_carousels = {can_comment_carousels}, can_comment_{current_mode} = {can_comment_job}. Check your filters.yml."
+        f"Can't comment on this {media_type}. Current config: can_comment_photos = {can_comment_photos}, can_comment_videos = {can_comment_videos}, can_comment_carousels = {can_comment_carousels}, can_comment_{current_mode} = {can_comment_job}. Check your filters.yml."
     )
     return False
 
@@ -469,7 +469,7 @@ def _on_interaction(
             and successful_interactions_count >= interactions_limit
         ):
             logger.info(
-                "Reached interaction limit for that source, going to the next one..",
+                "Reached the interaction limit for this source. Moving on to the next one.",
                 extra={"color": f"{Fore.CYAN}"},
             )
             can_continue = False
@@ -490,7 +490,8 @@ def _on_interaction(
                 and args.end_if_likes_limit_reached
             ):
                 logger.info(
-                    "Reached liked limit, finish.", extra={"color": f"{Fore.CYAN}"}
+                    "Reached the like limit. Finishing.",
+                    extra={"color": f"{Fore.CYAN}"},
                 )
                 can_continue = False
 
@@ -501,7 +502,8 @@ def _on_interaction(
                 and args.end_if_follows_limit_reached
             ):
                 logger.info(
-                    "Reached followed limit, finish.", extra={"color": f"{Fore.CYAN}"}
+                    "Reached the follow limit. Finishing.",
+                    extra={"color": f"{Fore.CYAN}"},
                 )
                 can_continue = False
 
@@ -512,7 +514,8 @@ def _on_interaction(
                 and args.end_if_watches_limit_reached
             ):
                 logger.info(
-                    "Reached watched limit, finish.", extra={"color": f"{Fore.CYAN}"}
+                    "Reached the watch limit. Finishing.",
+                    extra={"color": f"{Fore.CYAN}"},
                 )
                 can_continue = False
 
@@ -523,7 +526,7 @@ def _on_interaction(
                 and args.end_if_pm_limit_reached
             ):
                 logger.info(
-                    "Reached pm limit, finish.", extra={"color": f"{Fore.CYAN}"}
+                    "Reached the PM limit. Finishing.", extra={"color": f"{Fore.CYAN}"}
                 )
                 can_continue = False
 
@@ -550,7 +553,7 @@ def _on_interaction(
                 limit_type=session_state.Limit.SUCCESS, output=False
             ):
                 logger.info(
-                    "Reached total successfully interaction limit, finish.",
+                    "Reached the total successful-interaction limit. Finishing.",
                     extra={"color": f"{Fore.CYAN}"},
                 )
                 can_continue = False
@@ -657,7 +660,7 @@ def _comment(
                 resourceId=ResourceID.ROW_FEED_BUTTON_COMMENT,
             )
             if comment_button.exists():
-                logger.info("Open comments of post.")
+                logger.info("Opening the post's comments.")
                 comment_button.click()
                 comment_box = device.find(
                     resourceId=ResourceID.LAYOUT_COMMENT_THREAD_EDITTEXT,
@@ -729,11 +732,11 @@ def _comment(
                 # This is the reliable signal based on UI hierarchy analysis
                 posted_text = device.find(description=f"{my_username} said {comment}")
                 if posted_text.exists(Timeout.MEDIUM):
-                    logger.info("Comment succeed.", extra={"color": f"{Fore.GREEN}"})
+                    logger.info("Comment posted.", extra={"color": f"{Fore.GREEN}"})
                     session_state.totalComments += 1
                     comment_confirmed = True
                 else:
-                    logger.warning("Failed to check if comment succeed.")
+                    logger.warning("Failed to verify the comment was posted.")
                     comment_confirmed = False
 
                 logger.info("Go back to post view.")
@@ -803,7 +806,7 @@ def _send_PM(
         message = load_random_message(my_username)
         if message is None:
             logger.warning(
-                "If you don't want to comment set 'pm-percentage: 0' in your config.yml."
+                "If you don't want to send PMs, set 'pm-percentage: 0' in your config.yml."
             )
             device.back()
             return False
@@ -828,11 +831,11 @@ def _send_PM(
             if message_sending_icon.exists():
                 random_sleep()
             if posted_text.exists(Timeout.MEDIUM) and not message_sending_icon.exists():
-                logger.info("PM send succeed.", extra={"color": f"{Fore.GREEN}"})
+                logger.info("PM sent.", extra={"color": f"{Fore.GREEN}"})
                 session_state.totalPm += 1
                 pm_confirmed = True
             else:
-                logger.warning("Failed to check if PM send succeed.")
+                logger.warning("Failed to verify the PM was sent.")
                 pm_confirmed = False
             logger.info("Go back to profile view.")
             device.back()
@@ -843,7 +846,7 @@ def _send_PM(
             device.back()
             return False
     else:
-        logger.info("PM to this user have been limited.")
+        logger.info("PMs to this user are limited.")
         universal_actions.close_keyboard(device)
         device.back()
         return False
@@ -897,7 +900,7 @@ def load_random_comment(my_username: str, media_type: MediaType) -> Optional[str
         carousel_header = lines.index("%CAROUSEL")
     except ValueError:
         logger.warning(
-            f"You didn't follow the rules for sections in your {storage.FILENAME_COMMENTS} txt file! Look at config example."
+            f"The sections in your {storage.FILENAME_COMMENTS} text file don't follow the rules. Check the config example."
         )
         return None
     photo_comments = lines[photo_header + 1 : video_header]
@@ -971,7 +974,7 @@ def _follow(device, username, follow_percentage, args, session_state, swipe_amou
                 else:
                     if n < max_tries - 1:
                         logger.debug(
-                            "Looks like the click on the button didn't work, try again."
+                            "Looks like the button click didn't work. Trying again."
                         )
             logger.warning(
                 f"Looks like I was not able to follow @{username}, maybe you got soft-banned for this action!",
@@ -979,9 +982,7 @@ def _follow(device, username, follow_percentage, args, session_state, swipe_amou
             )
             universal_actions.detect_block(device)
         else:
-            logger.error(
-                "Cannot find neither Follow button, Follow Back button, nor Unfollow button."
-            )
+            logger.error("Can't find a Follow, Follow Back, or Unfollow button.")
             save_crash(device)
 
     else:
@@ -1052,7 +1053,7 @@ def _watch_stories(
         stories_ring = profile_view.StoryRing()
         live_marker = profile_view.live_marker()
         if live_marker.exists():
-            logger.info(f"{username} is making a live.")
+            logger.info(f"{username} is live right now.")
             return 0
         if stories_ring.exists():
             stories_to_watch: int = get_value(
@@ -1087,7 +1088,7 @@ def _watch_stories(
                 except Exception as e:
                     logger.debug(f"Exception: {e}")
                     logger.debug(
-                        "Ignore this error! Stories ended while we were interacting with it."
+                        "Ignore this error. The story ended while we were interacting with it."
                     )
                 for _ in range(stories_to_watch - 1):
                     try:
@@ -1102,7 +1103,7 @@ def _watch_stories(
                     except Exception as e:
                         logger.debug(f"Exception: {e}")
                         logger.debug(
-                            "Ignore this error! Stories ended while we were interacting with it."
+                            "Ignore this error. The story ended while we were interacting with it."
                         )
                         break
                 _close_story_view(story_view, username)
