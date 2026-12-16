@@ -537,6 +537,11 @@ def handle_posts(
     post_view_list = PostsViewList(device)
     opened_post_view = OpenedPostView(device)
     while True:
+        if current_job == "feed":
+            # A tap on a feed reel can open the fullscreen reel viewer;
+            # swiping there advances reels instead of feed posts. Exit
+            # it before parsing the next "post".
+            post_view_list._leave_reels_viewer()
         (
             is_same_post,
             post_description,
@@ -679,6 +684,12 @@ def handle_posts(
             logger.warning("You failed to do 10 likes! Soft-ban?!")
             return
         logger.debug("Advancing to next post.")
+        if current_job == "feed":
+            # The watch/like taps above may have opened the reel
+            # viewer (play button, media or heart tap). Go back to
+            # the feed before swiping, or the swipe would just
+            # scroll reels.
+            post_view_list._leave_reels_viewer()
         post_view_list.swipe_to_fit_posts(SwipeTo.HALF_PHOTO)
         post_view_list.swipe_to_fit_posts(SwipeTo.NEXT_POST)
     TabBarView(device).navigateToProfile()

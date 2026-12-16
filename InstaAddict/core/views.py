@@ -746,6 +746,26 @@ class PostsViewList:
                 return True
         return False
 
+    def _leave_reels_viewer(self) -> bool:
+        """Leave the fullscreen clips viewer and return to the feed.
+
+        The feed job can land in the reel viewer when a tap (play button,
+        media, heart) opens a reel fullscreen. Inside it, a swipe advances
+        to the next reel instead of the next feed post, so the bot would
+        scroll reels forever. Press back until the viewer is gone; a reel
+        opened from the feed returns to the feed on back."""
+        if not self._is_reels_layout():
+            return False
+        logger.debug("Reels layout detected in feed job, leaving the reel viewer.")
+        for _ in range(3):
+            self.device.back(modulable=False)
+            if not self._is_reels_layout():
+                logger.debug("Back in the feed layout.")
+                return True
+            logger.debug("Reel viewer still open, pressing back again.")
+        logger.warning("Could not leave the reel viewer!")
+        return False
+
     def swipe_to_fit_posts(self, swipe: SwipeTo):
         """calculate the right swipe amount necessary to swipe to next post in hashtag post view
         in order to make it available to other plug-ins I cut it in two moves"""
