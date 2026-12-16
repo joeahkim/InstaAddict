@@ -411,6 +411,15 @@ class SearchView:
             Timeout.ZERO
         )
 
+    def _serpTabsVisible(self, timeout) -> bool:
+        """IG 457: the search overview page has a tab bar (For you / Accounts /
+        Audio / Tags) instead of chips; the account card sits on the first tab."""
+        return self.device.find(
+            resourceIdMatches=case_insensitive_re(
+                ResourceID.FIXED_TABBAR_TABS_CONTAINER
+            )
+        ).exists(timeout)
+
     def _isOnHashtagDestinationGrid(self) -> bool:
         """New Instagram layout: hashtag rows (top view and Tags tab) open a
         SERP-like 'journey' page whose 'For you' tab IS the hashtag destination,
@@ -438,6 +447,12 @@ class SearchView:
         if "hashtag" in job and self._isOnHashtagDestinationGrid():
             return False
         if self._serpMarkersVisible(Timeout.SHORT):
+            return True
+        if (
+            "hashtag" not in job
+            and "place" not in job
+            and self._serpTabsVisible(Timeout.SHORT)
+        ):
             return True
         # SERP page may have opened pre-scrolled, hiding the header/chips
         # above the fold; scroll back to the top and check again.
@@ -502,8 +517,12 @@ class SearchView:
         chip_label = "Tags" if is_hashtag else "Accounts"
         logger.debug(f"Search opened a SERP overview page; switching to {chip_label}.")
         if not self._clickSerpChip(chip_label):
-            logger.warning(f"{chip_label} chip not found on SERP page.")
-            return False
+            # IG 457 overview: tab bar instead of chips. The account card is
+            # already listed on the first tab, so click it from there.
+            if is_hashtag or not self._serpTabsVisible(Timeout.SHORT):
+                logger.warning(f"{chip_label} chip not found on SERP page.")
+                return False
+            logger.debug("SERP overview uses a tab bar; clicking the account card.")
         # the results list may be scrolled; scroll it back to the top so the
         # username row is on screen
         try:
@@ -3257,6 +3276,8 @@ class ProfileView(ActionBarView):
         else:
             logger.error("Can't find followers tab!")
             return False
+        logger.error("Followers list did not open.")
+        return False
 
     def navigateToFollowing(self):
         logger.info("Navigate to following.")

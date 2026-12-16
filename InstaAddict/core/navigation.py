@@ -58,10 +58,12 @@ def nav_to_blogger(device, username, current_job):
             return False
         if _to_followers:
             logger.info(f"Open @{username} followers.")
-            profile_view.navigateToFollowers()
+            if profile_view.navigateToFollowers() is False:
+                return False
         elif _to_following:
             logger.info(f"Open @{username} following.")
-            profile_view.navigateToFollowing()
+            if profile_view.navigateToFollowing() is False:
+                return False
 
     return True
 
