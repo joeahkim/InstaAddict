@@ -292,7 +292,9 @@ def interact_with_user(
             elif opened_post_view and already_liked is not None:
                 if media_type in (MediaType.REEL, MediaType.IGTV, MediaType.VIDEO):
                     opened_post_view.start_video()
-                    video_opened = opened_post_view.open_video()
+                    video_opened = opened_post_view.open_video(
+                        prefer_reel_viewer=media_type == MediaType.REEL
+                    )
                     if video_opened:
                         # The pre-check above runs on the profile grid, before
                         # the reel viewer has rendered its like button, so it
@@ -308,7 +310,7 @@ def interact_with_user(
                             opened_post_view.watch_media(media_type)
                             like_succeed = opened_post_view.like_video()
                         logger.debug("Closing video...")
-                        device.back()
+                        opened_post_view.close_video()
                 elif media_type in (
                     MediaType.CAROUSEL,
                     MediaType.PHOTO,

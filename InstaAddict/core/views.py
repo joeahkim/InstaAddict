@@ -2562,15 +2562,29 @@ class OpenedPostView:
             return True
         return False
 
-    def open_video(self) -> bool:
+    def open_video(self, prefer_reel_viewer: bool = False) -> bool:
         """
         Open video in full-screen mode
         :return: video in full-screen mode
         :rtype: bool
         """
-        in_fullscreen, _ = self._is_video_in_fullscreen()
+        in_fullscreen, video = self._is_video_in_fullscreen()
         if in_fullscreen:
-            logger.debug("Video is already in full screen.")
+            if not prefer_reel_viewer or self._is_reel_viewer_open():
+                logger.debug("Video is already in full screen.")
+                return True
+            # IG 457: reels opened from a profile grid land in the feed-style
+            # post viewer (video_container, clipped heart, no like_count).
+            # Tap the video to open the fullscreen reel viewer, like a user.
+            logger.info("Reel is in the feed-style viewer; opening the reel viewer.")
+            video.click()
+            DeviceFacade.sleep_mode(SleepTime.SHORT)
+            for _ in range(4):
+                if self._is_reel_viewer_open():
+                    self._reel_viewer_stacked = True
+                    return True
+                sleep(0.5)
+            logger.debug("Reel viewer did not open; staying in the feed-style viewer.")
             return True
         post_media_view = self._get_media_view()
         if post_media_view is not None:
@@ -2578,6 +2592,17 @@ class OpenedPostView:
             post_media_view.click()
             in_fullscreen, _ = self._is_video_in_fullscreen()
         return in_fullscreen
+
+    def close_video(self) -> None:
+        """Back out of the fullscreen video. A reel viewer opened on top of the
+        feed-style post viewer needs a second back, but only if that viewer is
+        still showing after the first one."""
+        self.device.back()
+        if getattr(self, "_reel_viewer_stacked", False):
+            self._reel_viewer_stacked = False
+            DeviceFacade.sleep_mode(SleepTime.SHORT)
+            if self._is_video_in_fullscreen()[0]:
+                self.device.back()
 
     def watch_media(self, media_type: MediaType) -> None:
         """
@@ -2725,6 +2750,62 @@ class OpenedPostView:
         self.has_tags = tags_icon.exists()
         return self.has_tags
 
+    def _reel_like_count(self) -> Optional[int]:
+        """Exact like count of the fullscreen reel ("Like number is N. View
+        likes"). 0 when the sidebar heart is there but no count is shown (no
+        likes yet); None when the count is abbreviated (1.2K) or unreadable."""
+        text = None
+        for _ in range(2):
+            like_count = self.device.find(
+                resourceId=ResourceID.LIKE_COUNT,
+                className=ClassName.BUTTON,
+            )
+            if like_count.exists():
+                text = (like_count.get_text() or "").replace("\u00a0", " ")
+                break
+            sleep(0.5)
+        if text is None:
+            return 0 if find_reels_like_button(self.device).exists() else None
+        match = re.search(
+            r"like number is\s*(?P<n>[\d,]+)(?P<s>[kKmM]?)\b", text, re.IGNORECASE
+        )
+        if match is not None:
+            if match.group("s"):
+                return None
+            return int(match.group("n").replace(",", ""))
+        logger.debug(f"Reel like count text not understood: {text!r}")
+        return 0 if not re.search(r"\d", text) else None
+
+    def _like_count_rose_above(self, baseline: int, tries: int = 10) -> bool:
+        """IG 457 never flips the heart's accessibility state, but the exact
+        count rises a few seconds after a like: poll for it (0.5s steps)."""
+        for _ in range(tries):
+            count = self._reel_like_count()
+            if count is not None and count > baseline:
+                return True
+            sleep(0.5)
+        return False
+
+    def _like_reel_with_heart(self, heart) -> bool:
+        """Like a fullscreen reel with ONE tap on the sidebar heart.
+
+        On the IG 457 reel viewer the double tap never registers and the
+        heart's accessibility state is stale, so the exact like count is the
+        only signal. The heart toggles, so it is never tapped twice."""
+        baseline = self._reel_like_count()
+        logger.debug(f"Reel like count before the heart tap: {baseline}")
+        heart.click()
+        UniversalActions.detect_block(self.device)
+        DeviceFacade.sleep_mode(SleepTime.SHORT)
+        if baseline is None:
+            logger.info("Can't read the like count; assuming the heart tap registered.")
+            return True
+        if self._like_count_rose_above(baseline, tries=5):
+            logger.debug("Like count rose after the heart tap.")
+            return True
+        logger.warning("Like count did not rise after the heart tap.")
+        return False
+
     def like_video(self) -> bool:
         """
         Like the video with a double click and check if it's liked
@@ -2735,8 +2816,15 @@ class OpenedPostView:
         full_screen, obj = self._is_video_in_fullscreen()
         if full_screen:
             logger.info("Liking video.")
+            heart = find_reels_like_button(self.device)
+            if heart.exists():
+                return self._like_reel_with_heart(heart)
+            baseline = self._reel_like_count()
             obj.double_click()
             UniversalActions.detect_block(self.device)
+            if baseline is not None and self._like_count_rose_above(baseline):
+                logger.debug("Like count rose after the double tap.")
+                return True
             # Covers both reel viewer layouts: the feed-style post viewer
             # (row_feed_button_like) and the fullscreen sidebar (like_button).
             liked, like_button = self._is_video_liked()
@@ -2763,6 +2851,11 @@ class OpenedPostView:
                     # animation. Re-verify on a freshly resolved heart
                     # instead of trusting the stale node.
                     DeviceFacade.sleep_mode(SleepTime.SHORT)
+                    if baseline is not None and self._like_count_rose_above(
+                        baseline, tries=12
+                    ):
+                        logger.debug("Like count rose after the heart click.")
+                        return True
                     liked, _ = self._is_video_liked_with_reveal()
         else:
             logger.error("We are seeing another video.")
