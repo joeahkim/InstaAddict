@@ -89,8 +89,12 @@ def test_parses_numeric_and_legacy_like_labels():
 
 def test_captionless_repeat_guard_dumps_hierarchy_and_stops():
     class FakePostsViewList:
-        def __init__(self, device):
+        def __init__(self, device, job=""):
             self.device = device
+            self.job = job
+
+        def _is_reels_layout(self):
+            return False
 
         def _check_if_last_post(self, *_):
             return False, "", "fake_author", False, False, False
