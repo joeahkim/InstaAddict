@@ -311,11 +311,31 @@ def handle_likers(
     nr_same_post = 0
     nr_same_posts_max = 3
     last_post_key = None
+    post_view_list = PostsViewList(device, job=current_job)
+    nr_reel_skips = 0
+    nr_reel_skips_max = 15
     while True:
-        flag, post_description, post_owner, _, _, _ = PostsViewList(
-            device
-        )._check_if_last_post(post_description, current_job)
-        has_likers, number_of_likers = PostsViewList(device)._find_likers_container()
+        if post_view_list._is_reels_layout():
+            # In the reels viewer a "next post" swipe advances reels,
+            # and the reel feed is infinite, so likers-less reels can
+            # be scrolled forever (12/16 feed job: ~920 swipes; 12/17
+            # hashtag-likers: 135). Bound the drift: after too many
+            # consecutive reels with no likers opened, leave the
+            # viewer and finish the job.
+            if nr_reel_skips >= nr_reel_skips_max:
+                logger.warning(
+                    f"{nr_reel_skips} reels in a row without likers opened,"
+                    " leaving the reel viewer."
+                )
+                post_view_list._leave_reels_viewer()
+                return
+            nr_reel_skips += 1
+        else:
+            nr_reel_skips = 0
+        flag, post_description, post_owner, _, _, _ = (
+            post_view_list._check_if_last_post(post_description, current_job)
+        )
+        has_likers, number_of_likers = post_view_list._find_likers_container()
         if not post_description:
             # Caption-less layouts need a stable fallback key to detect a feed
             # that stopped advancing.
@@ -345,6 +365,7 @@ def handle_likers(
             and number_of_likers != 1
         ):
             PostsViewList(device).open_likers_container()
+            nr_reel_skips = 0
         else:
             PostsViewList(device).swipe_to_fit_posts(SwipeTo.NEXT_POST)
             continue
@@ -537,6 +558,11 @@ def handle_posts(
     post_view_list = PostsViewList(device)
     opened_post_view = OpenedPostView(device)
     while True:
+        if current_job == "feed":
+            # A tap on a feed reel can open the fullscreen reel viewer;
+            # swiping there advances reels instead of feed posts. Exit
+            # it before parsing the next "post".
+            post_view_list._leave_reels_viewer()
         (
             is_same_post,
             post_description,
@@ -679,6 +705,12 @@ def handle_posts(
             logger.warning("Failed to like 10 posts! Soft-ban?!")
             return
         logger.debug("Advancing to next post.")
+        if current_job == "feed":
+            # The watch/like taps above may have opened the reel
+            # viewer (play button, media or heart tap). Go back to
+            # the feed before swiping, or the swipe would just
+            # scroll reels.
+            post_view_list._leave_reels_viewer()
         post_view_list.swipe_to_fit_posts(SwipeTo.HALF_PHOTO)
         post_view_list.swipe_to_fit_posts(SwipeTo.NEXT_POST)
     TabBarView(device).navigateToProfile()

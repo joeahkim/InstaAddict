@@ -747,9 +747,10 @@ class SearchView:
 
 
 class PostsViewList:
-    def __init__(self, device: DeviceFacade):
+    def __init__(self, device: DeviceFacade, job: str = ""):
         self.device = device
         self.has_tags = False
+        self.job = job
 
     def _is_reels_layout(self) -> bool:
         """hashtag/place posts can open in the Reels-style clips viewer,
@@ -763,6 +764,31 @@ class PostsViewList:
         ):
             if self.device.find(resourceIdMatches=marker).exists():
                 return True
+        return False
+
+    def _leave_reels_viewer(self) -> bool:
+        """Leave the fullscreen clips viewer and return to the layout
+        the viewer was opened from (feed, hashtag or place).
+
+        A job can land in the reel viewer when a tap (play button,
+        media, heart) opens a reel fullscreen, or when the first
+        hashtag result opens as a reel. Inside it, a swipe advances
+        to the next reel instead of the next post, so the bot would
+        scroll the infinite reel feed forever. Press back until the
+        viewer is gone."""
+        if not self._is_reels_layout():
+            return False
+        logger.info(
+            "Reels layout detected, leaving the reel viewer.",
+            extra={"color": f"{Fore.CYAN}"},
+        )
+        for _ in range(3):
+            self.device.back(modulable=False)
+            if not self._is_reels_layout():
+                logger.debug("Back out of the reel viewer.")
+                return True
+            logger.debug("Reel viewer still open, pressing back again.")
+        logger.warning("Could not leave the reel viewer!")
         return False
 
     def swipe_to_fit_posts(self, swipe: SwipeTo):

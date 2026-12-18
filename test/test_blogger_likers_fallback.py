@@ -87,10 +87,70 @@ def test_parses_numeric_and_legacy_like_labels():
         assert parser._get_number_of_likers_from_text(label) == count, label
 
 
+def test_reel_drift_guard_leaves_viewer_after_repeated_skips():
+    # The handler swipes via a fresh PostsViewList each time, so the
+    # swipe count is tracked on the device, mirroring production where
+    # every swiped reel has a different author (the captionless
+    # repeat-guard therefore cannot catch the drift).
+    device = SimpleNamespace(swipes=0, dump_calls=[])
+
+    class FakePostsViewList:
+        def __init__(self, device, job=""):
+            self.device = device
+            self.job = job
+
+        def _is_reels_layout(self):
+            return True
+
+        def _check_if_last_post(self, *_):
+            author = f"reel_author_{self.device.swipes}"
+            return False, "", author, False, False, False
+
+        def _find_likers_container(self):
+            # Every reel is out of the likers range: nothing to open.
+            return True, 5000
+
+        def open_likers_container(self):
+            raise AssertionError("likers must not be opened while drifting")
+
+        def swipe_to_fit_posts(self, *_):
+            self.device.swipes += 1
+
+        def _leave_reels_viewer(self):
+            return True
+
+
+    with (
+        patch.object(handle_sources, "PostsViewList", FakePostsViewList),
+        patch.object(handle_sources, "nav_to_post_likers", return_value=True),
+    ):
+        handle_sources.handle_likers(
+            None,
+            device,
+            SimpleNamespace(my_username="fake"),
+            "fake_target",
+            "blogger-post-likers",
+            None,
+            SimpleNamespace(
+                is_num_likers_in_range=lambda n: 1 < n <= 100
+            ),
+            None,
+            None,
+            None,
+            None,
+        )
+
+    assert device.swipes == 15
+
+
 def test_captionless_repeat_guard_dumps_hierarchy_and_stops():
     class FakePostsViewList:
-        def __init__(self, device):
+        def __init__(self, device, job=""):
             self.device = device
+            self.job = job
+
+        def _is_reels_layout(self):
+            return False
 
         def _check_if_last_post(self, *_):
             return False, "", "fake_author", False, False, False
